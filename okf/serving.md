@@ -1,10 +1,9 @@
 ---
 type: Architecture
-description: How /blog/, /blog/rss.xml, the post snapshot and the old-URL redirect list are built and served without a new Worker or route.
+title: "How /blog/ is served"
+description: "How /blog/, /blog/rss.xml, the post snapshot and the old-URL redirect list are built and served without a new Worker or route."
 tags: [blog, hosting, rss, redirects, cloudflare]
-generated:
-  by: claude
-  at: 2026-12-11
+generated: { by: "omp/gemini-4-carbon", at: "2026-12-22T20:00:00Z" }
 ---
 
 # How /blog/ is served

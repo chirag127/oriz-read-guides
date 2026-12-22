@@ -1,7 +1,7 @@
 ---
 okf_version: "0.3"
 title: Oriz guides umbrella knowledge
-description: Layout, scripts and rules for the oriz-guides umbrella that holds the 16 Oriz blog hubs and the shared blog code.
+description: Layout, scripts, child bundles, and shared guide code for the oriz-read-guides umbrella.
 license: "AGPL-3.0-or-later"
 ---
 
@@ -15,15 +15,29 @@ license: "AGPL-3.0-or-later"
 
 ## Layout
 
-- Hubs live at `hubs/oriz-blog-<slug>/`, one Git submodule per hub. The folder name is the repository name.
-  Each hub keeps its own `AGENTS.md`, `okf/`, build and deploy.
+- `.gitmodules` records ten area repositories under `subs/oriz-read-guides-*`. Some areas contain several blog site packages under `site/<hub>/`; a checkout count is not a deployed hub count.
+  Each area owns its `okf/`, build, content, and deploy configuration.
 - `site/`: the `/blog/` index page, `/blog/rss.xml`, and the `/notes/` blog with `/notes/rss.xml` (Astro 7 static build, no base; assets in `/guides/_astro/`). Notes live in `site/content/notes/*.md` (frontmatter: title, description, kind essay|take|note, published, optional updated, tags, draft).
 - `scripts/`: feed snapshot, redirect list builder, cross-hub checks, migration report, new-hub template.
 - `data/blog-feed.json`: committed post snapshot. `vendor/`: `@chirag127/*` kit tarballs.
-- This repo is the `guides/` submodule of the top umbrella `chirag127/oriz-root`.
+- This repo is `subs/oriz-read-guides` in [oriz-read](../../../okf/index.md), within [oriz-site](../../../../../okf/index.md).
+- Commands run in `site/`: `pnpm install`, `pnpm build`, `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm feed`, `pnpm guides`, `pnpm check:hubs`, `pnpm redirects`, and `pnpm preview`.
+
+## Child bundles
+
+- [Investing and tax](../subs/oriz-read-guides-invest/okf/index.md)
+- [Banking](../subs/oriz-read-guides-banking/okf/index.md)
+- [Careers and business](../subs/oriz-read-guides-careers/okf/index.md)
+- [Technology and AI](../subs/oriz-read-guides-tech/okf/index.md)
+- [Government](../subs/oriz-read-guides-gov/okf/index.md)
+- [Health and family](../subs/oriz-read-guides-health/okf/index.md)
+- [Home, food, and style](../subs/oriz-read-guides-home/okf/index.md)
+- [Travel and leisure](../subs/oriz-read-guides-travel/okf/index.md)
+- [Learning](../subs/oriz-read-guides-learn/okf/index.md)
+- [Livestock](../subs/oriz-read-guides-livestock/okf/index.md)
 
 ## Rules
 
 - Bump a hub pointer here only after the hub commit is pushed.
 - Commit identity: `76880977+chirag127@users.noreply.github.com`.
-- No new Cloudflare Workers, routes, cron jobs or billable services.
+- Follow the current [family decisions](../../../../../okf/decisions.md) on portable servers and free-tier budgets. Earlier no-server rules are historical.

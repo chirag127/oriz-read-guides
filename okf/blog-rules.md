@@ -1,16 +1,15 @@
 ---
 type: Policy
-description: Rules every post in the 16 hubs follows - frontmatter, links, YMYL sourcing, hub boundaries and old-content migration.
+title: "Blog rules"
+description: "Rules every post in the 16 hubs follows - frontmatter, links, YMYL sourcing, hub boundaries and old-content migration."
 tags: [blog, rules, ymyl, frontmatter]
-generated:
-  by: claude
-  at: 2026-12-11
+generated: { by: "omp/gemini-4-carbon", at: "2026-12-22T20:00:00Z" }
 sources:
   - id: r20
-    resource: oriz-research/2026-12-10/ws-93-decisions-round20.md
+    resource: "Historical repository source oriz-research/2026-12-10/ws-93-decisions-round20.md"
     title: Grill round 20 answers (sections C and D)
   - id: r21
-    resource: oriz-research/2026-12-10/ws-93-decisions-round21.md
+    resource: "Historical repository source oriz-research/2026-12-10/ws-93-decisions-round21.md"
     title: Grill round 21 answers (Features and Blog sections)
 ---
 

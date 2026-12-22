@@ -1,16 +1,15 @@
 ---
 type: Reference
-description: The 16 blog hubs, their categories and subcategories as each hub's lib/taxonomy.ts defines them.
+title: "16-hub taxonomy"
+description: "The 16 blog hubs, their categories and subcategories as each hub's lib/taxonomy.ts defines them."
 tags: [blog, taxonomy, hubs]
-generated:
-  by: claude
-  at: 2026-12-11
+generated: { by: "omp/gemini-4-carbon", at: "2026-12-22T20:00:00Z" }
 sources:
   - id: r20
-    resource: oriz-research/2026-12-10/ws-93-decisions-round20.md
+    resource: "Historical repository source oriz-research/2026-12-10/ws-93-decisions-round20.md"
     title: Grill round 20 answers (16 hubs, hub set A, all category sets accepted)
   - id: tax16
-    resource: oriz-research/2026-12-10/blog16/taxonomy.md
+    resource: "Historical repository source oriz-research/2026-12-10/blog16/taxonomy.md"
     title: 16-hub taxonomy research (option A, recommended categories)
 ---
 

@@ -1,16 +1,15 @@
 ---
 type: Reference
-description: Pillar and supporting post targets per category, with the counts each hub has today.
+title: "Pillar plan"
+description: "Pillar and supporting post targets per category, with the counts each hub has today."
 tags: [blog, pillars, content-plan]
-generated:
-  by: claude
-  at: 2026-12-11
+generated: { by: "omp/gemini-4-carbon", at: "2026-12-22T20:00:00Z" }
 sources:
   - id: r20
-    resource: oriz-research/2026-12-10/ws-93-decisions-round20.md
+    resource: "Historical repository source oriz-research/2026-12-10/ws-93-decisions-round20.md"
     title: Grill round 20, section D (post length and structure)
   - id: r21
-    resource: oriz-research/2026-12-10/ws-93-decisions-round21.md
+    resource: "Historical repository source oriz-research/2026-12-10/ws-93-decisions-round21.md"
     title: Grill round 21, Blog section
 ---
 
