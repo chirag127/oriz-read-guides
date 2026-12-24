@@ -7,7 +7,7 @@ const date = z.coerce.date().transform((d) => d.toISOString().slice(0, 10));
 
 // The /notes/ blog: personal essays, news takes and short notes. Notes never join a learning path.
 const notes = defineCollection({
-  loader: glob({ base: './site/content/notes', pattern: '**/*.md' }),
+  loader: glob({ base: './src/content/notes', pattern: '**/*.md' }),
   schema: z.object({
     title: z.string().min(3),
     description: z.string().min(10),

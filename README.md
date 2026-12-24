@@ -83,4 +83,4 @@ service that can bill. CI runs only on push and pull request.
 
 ## License
 
-AGPL-3.0-or-later
+MIT

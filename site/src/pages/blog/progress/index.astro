@@ -1,6 +1,5 @@
 ---
 import { Button } from '@chirag127/oriz-shell/ui/button';
-import HubSidebar from '~/components/HubSidebar.astro';
 import BaseLayout from '~/layouts/BaseLayout.astro';
 import { AREAS, areaHref } from '~/lib/areas.ts';
 import { getGuides } from '~/lib/guides-data.ts';
@@ -9,9 +8,8 @@ const all = getGuides();
 const areas = AREAS.map((a) => ({ slug: a.slug, name: a.name, href: areaHref(a.slug), ids: all.filter((g) => g.area === a.slug).map((g) => g.id) }));
 ---
 
-<BaseLayout title="Your guide progress" description="See which guides you have read, and export or import your progress.">
-  <div class="flex w-full flex-col px-4 py-6 sm:px-6 lg:flex-row lg:gap-8">
-    <HubSidebar toc={[{ id: 'areas', label: 'By area' }, { id: 'backup', label: 'Export and import' }]} />
+<BaseLayout title="Your guide progress" description="See which guides you have read, and export or import your progress." toc={[{ id: 'areas', label: 'By area' }, { id: 'backup', label: 'Export and import' }]}>
+  <div class="w-full min-w-0">
     <article class="min-w-0 flex-1 space-y-6" data-areas={JSON.stringify(areas)}>
       <div class="space-y-2">
         <h1 class="text-3xl font-bold tracking-tight">Your guide progress</h1>
@@ -26,7 +24,7 @@ const areas = AREAS.map((a) => ({ slug: a.slug, name: a.name, href: areaHref(a.s
         <p>Download a file to move progress to another browser, or load one to merge it. The newer change wins for each guide.</p>
         <div class="flex flex-wrap gap-2">
           <Button type="button" id="export">Download progress</Button>
-          <label class="inline-flex items-center gap-2"><span>Load a file</span><input type="file" id="import" accept="application/json,.json" /></label>
+          <label class="flex min-w-0 max-w-full flex-col gap-2 sm:flex-row sm:items-center"><span class="shrink-0">Load a file</span><input type="file" id="import" accept="application/json,.json" class="min-w-0 w-full max-w-full rounded-md border bg-background p-2 text-sm file:mr-3 file:rounded-md file:border-0 file:bg-muted file:px-3 file:py-1 file:text-foreground hover:file:bg-accent sm:w-auto" /></label>
         </div>
         <p id="backup-status" role="status" class="font-medium"></p>
       </section>

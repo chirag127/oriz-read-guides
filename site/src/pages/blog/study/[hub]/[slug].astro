@@ -1,6 +1,5 @@
 ---
 import { Badge } from '@chirag127/oriz-shell/ui/badge';
-import HubSidebar from '~/components/HubSidebar.astro';
 import StudyPanel from '~/components/StudyPanel.astro';
 import BaseLayout from '~/layouts/BaseLayout.astro';
 import { areaBySlug, areaHref, LEVEL_LABEL, studyHref } from '~/lib/areas.ts';
@@ -36,9 +35,8 @@ const jsonLd = [
 ];
 ---
 
-<BaseLayout title={`Study: ${guide.title}`} description={`Key points, checklist and a 5-question quiz for "${guide.title}".`} jsonLd={jsonLd}>
-  <div class="flex w-full flex-col px-4 py-6 sm:px-6 lg:flex-row lg:gap-8">
-    <HubSidebar toc={toc} />
+<BaseLayout title={`Study: ${guide.title}`} description={`Key points, checklist and a 5-question quiz for "${guide.title}".`} jsonLd={jsonLd} toc={toc}>
+  <div class="w-full min-w-0">
     <article class="min-w-0 flex-1 space-y-6">
       <div class="space-y-2">
         <p class="text-sm"><a href={areaHref(area.slug)} class="underline underline-offset-4">{area.name}</a></p>

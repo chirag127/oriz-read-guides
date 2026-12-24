@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "description": "Oriz guides umbrella: the 16 blog hubs as submodules, the /blog/ index page and /blog/rss.xml, the redirect list builder, cross-hub checks and the new-hub template.",
-  "license": "AGPL-3.0-or-later",
+  "license": "MIT",
   "type": "module",
   "packageManager": "pnpm@12.28.0",
   "engines": {

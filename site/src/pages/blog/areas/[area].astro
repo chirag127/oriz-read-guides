@@ -1,6 +1,5 @@
 ---
 import { Badge } from '@chirag127/oriz-shell/ui/badge';
-import HubSidebar from '~/components/HubSidebar.astro';
 import BaseLayout from '~/layouts/BaseLayout.astro';
 import { AREAS, areaHref, LEVEL_LABEL, LEVELS, studyHref } from '~/lib/areas.ts';
 import { getGuides } from '~/lib/guides-data.ts';
@@ -27,9 +26,8 @@ const jsonLd = [
 ];
 ---
 
-<BaseLayout title={`${area.name}: learning path`} description={`${area.summary} Guides ordered from beginner to advanced.`} jsonLd={jsonLd}>
-  <div class="flex w-full flex-col px-4 py-6 sm:px-6 lg:flex-row lg:gap-8">
-    <HubSidebar toc={toc} />
+<BaseLayout title={`${area.name}: learning path`} description={`${area.summary} Guides ordered from beginner to advanced.`} jsonLd={jsonLd} toc={toc}>
+  <div class="w-full min-w-0">
     <article class="min-w-0 flex-1 space-y-6" data-path data-ids={JSON.stringify(ids)}>
       <div class="space-y-2">
         <p class="text-sm"><a href="/blog/" class="underline underline-offset-4">All guide areas</a></p>

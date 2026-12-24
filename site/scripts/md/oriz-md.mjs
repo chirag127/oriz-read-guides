@@ -417,6 +417,11 @@ export function renderReadmes(root) {
   const out = new Map();
   const topics = siteDirs(root).map((dir) => ({ dir, config: readConfig(dir), guides: listGuides(dir) }));
   const slash = (p) => p.split(sep).join('/');
+  const mdxCommands = topics.map(({ dir }) => {
+    const path = slash(relative(root, dir));
+    const arg = /\s/.test(path) ? JSON.stringify(path) : path;
+    return `\`node scripts/oriz-md.mjs mdx ${arg}\``;
+  }).join(', ');
   const names = topics.map((t) => t.config.name);
   const joined = names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : (names[0] ?? 'Oriz');
   const hub = [
@@ -447,12 +452,12 @@ export function renderReadmes(root) {
     '- A chart is a table after a hidden `<!-- chart: ... -->` comment. The site draws the chart from the table.',
     '- Links to oriz.in tools are normal links. Links between guides of one topic are relative links to the `.md` files.',
     '- `notAdvice` in the front matter shows the "General information, not advice" box on the site.',
-    '- The site build turns each guide into MDX with `node scripts/oriz-md.mjs mdx`. Those `.mdx` files are not committed.',
+    `- From the repository root, convert each topic with ${mdxCommands}. Those \`.mdx\` files are not committed.`,
     '- This README and the topic READMEs are generated. CI fails when they are out of date.',
     '',
     '## License',
     '',
-    'AGPL-3.0-or-later. See [LICENSE](LICENSE).',
+    'MIT. See [LICENSE](LICENSE).',
     '',
   );
   out.set(join(root, 'README.md'), hub.join('\n'));

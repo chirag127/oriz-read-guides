@@ -3,7 +3,8 @@ import '~/styles/global.css';
 import Base from '@chirag127/oriz-shell/BaseLayout.astro';
 import Footer from '@chirag127/oriz-shell/Footer.astro';
 import Header from '@chirag127/oriz-shell/Header.astro';
-import { HUBS } from '~/lib/hubs.ts';
+import Sidebar from '@chirag127/oriz-shell/Sidebar.astro';
+import { HUBS, hubHref } from '~/lib/hubs.ts';
 import { BLOG_DESCRIPTION, SITE_INFO } from '~/lib/seo.ts';
 
 interface Props {
@@ -12,8 +13,16 @@ interface Props {
   jsonLd?: Record<string, unknown>[];
   feedHref?: string;
   feedTitle?: string;
+  toc?: { id: string; label: string }[];
 }
-const { title = `Oriz Guides: ${HUBS.length} hubs`, description = BLOG_DESCRIPTION, jsonLd = [], feedHref = '/blog/rss.xml', feedTitle = `Oriz guides: all ${HUBS.length} hubs` } = Astro.props;
+const { title = `Oriz Guides: ${HUBS.length} hubs`, description = BLOG_DESCRIPTION, jsonLd = [], feedHref = '/blog/rss.xml', feedTitle = `Oriz guides: all ${HUBS.length} hubs`, toc } = Astro.props;
+const sidebar = toc === undefined ? undefined : {
+  label: 'Hub navigation',
+  groups: [
+    { label: 'On this page', items: toc.map(({ id, label }) => ({ label, href: `#${id}` })) },
+    { label: `${HUBS.length} blog hubs`, items: HUBS.map((hub) => ({ label: hub.name, href: hubHref(hub.slug) })) },
+  ],
+};
 const nav = [
   { label: 'All hubs', href: '/blog/' },
   { label: 'Notes', href: '/notes/' },
@@ -29,7 +38,8 @@ const more = [
 
 <Base title={title} description={description} siteName="Oriz Guides" siteUrl={SITE_INFO.url} jsonLd={jsonLd}>
   <link slot="head" rel="alternate" type="application/rss+xml" title={feedTitle} href={feedHref} />
-  <Header slot="header" name="Oriz Guides" homeHref="/blog/" section="Guides" nav={nav} />
-  <slot />
+  <Header slot="header" name="Oriz Guides" homeHref="/blog/" section="Guides" nav={nav} sidebar={sidebar} />
+  {sidebar && <Sidebar slot="sidebar" {...sidebar} />}
+  <div class="guides-content mx-auto w-full min-w-0 max-w-7xl"><slot /></div>
   <Footer slot="footer" name="Oriz Guides" blurb={SITE_INFO.tagline} sectionTitle="Guides" links={nav} toolsTitle="Hubs" tools={[]} more={more} credit="Guides are not professional advice." />
 </Base>

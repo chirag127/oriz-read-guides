@@ -1,6 +1,7 @@
 // Guides are stored as GitHub Markdown. scripts/md/to-markdown.ts turns the old MDX into Markdown and
 // scripts/md/oriz-md.mjs turns the Markdown back into the MDX the hub sites render. Both must round-trip.
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { execSync } from 'node:child_process';
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -191,6 +192,30 @@ describe('READMEs and check', () => {
   afterEach(() => {
     if (dir) rmSync(dir, { recursive: true, force: true });
     dir = '';
+  });
+
+  it('runs generated MDX commands from the repository root, including topic paths with spaces', () => {
+    dir = mkdtempSync(join(tmpdir(), 'oriz-md-'));
+    mkdirSync(join(dir, 'scripts'));
+    copyFileSync(new URL('../scripts/md/oriz-md.mjs', import.meta.url), join(dir, 'scripts', 'oriz-md.mjs'));
+    const topics = ['tax', 'topic with spaces'];
+    const markdown = `${FM}\nA tiny guide.\n`;
+    for (const topic of topics) {
+      const site = join(dir, 'site', topic);
+      mkdirSync(join(site, 'content'), { recursive: true });
+      writeFileSync(join(site, 'oriz-md.json'), JSON.stringify(CONFIG));
+      writeFileSync(join(site, 'content', 'a-guide.md'), markdown);
+    }
+    writeReadmes(dir);
+    const hub = readFileSync(join(dir, 'README.md'), 'utf8');
+    const commands = [...hub.matchAll(/`(node scripts\/oriz-md\.mjs mdx[^`]*)`/g)].map((match) => match[1]);
+    for (const command of commands) {
+      execSync(command, { cwd: dir, encoding: 'utf8', timeout: 5_000 });
+    }
+    expect(commands).toHaveLength(topics.length);
+    for (const topic of topics) {
+      expect(readFileSync(join(dir, 'site', topic, 'content', 'a-guide.mdx'), 'utf8')).toBe(markdown);
+    }
   });
 
   it('writes hub and topic READMEs and checks them', () => {

@@ -1,7 +1,6 @@
 ---
 import { Badge } from '@chirag127/oriz-shell/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@chirag127/oriz-shell/ui/card';
-import HubSidebar from '~/components/HubSidebar.astro';
 import BaseLayout from '~/layouts/BaseLayout.astro';
 import { AREAS, areaHref } from '~/lib/areas.ts';
 import { FEED_PATH, summarize } from '~/lib/feed.ts';
@@ -31,9 +30,8 @@ const jsonLd = [
 ];
 ---
 
-<BaseLayout title={`Guides: ${AREAS.length} areas`} description={BLOG_DESCRIPTION} jsonLd={jsonLd}>
-  <div class="flex w-full flex-col px-4 py-6 sm:px-6 lg:flex-row lg:gap-8">
-    <HubSidebar toc={toc} />
+<BaseLayout title={`Guides: ${AREAS.length} areas`} description={BLOG_DESCRIPTION} jsonLd={jsonLd} toc={toc}>
+  <div class="w-full min-w-0">
     <article class="min-w-0 flex-1">
       <div class="space-y-2">
         <h1 class="text-3xl font-bold tracking-tight sm:text-4xl">Guides</h1>

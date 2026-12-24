@@ -2,7 +2,7 @@
 okf_version: "0.3"
 title: Oriz guides umbrella knowledge
 description: Layout, scripts, child bundles, and shared guide code for the oriz-read-guides umbrella.
-license: "AGPL-3.0-or-later"
+license: "MIT"
 ---
 
 # Oriz guides umbrella knowledge
