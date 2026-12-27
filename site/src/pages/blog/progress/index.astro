@@ -6,57 +6,167 @@ import { getGuides } from '~/lib/guides-data.ts';
 
 const all = getGuides();
 const areas = AREAS.map((a) => ({ slug: a.slug, name: a.name, href: areaHref(a.slug), ids: all.filter((g) => g.area === a.slug).map((g) => g.id) }));
+const number = new Intl.NumberFormat('en-IN');
 ---
 
-<BaseLayout title="Your guide progress" description="See which guides you have read, and export or import your progress." toc={[{ id: 'areas', label: 'By area' }, { id: 'backup', label: 'Export and import' }]}>
-  <div class="w-full min-w-0">
-    <article class="min-w-0 flex-1 space-y-6" data-areas={JSON.stringify(areas)}>
-      <div class="space-y-2">
-        <h1 class="text-3xl font-bold tracking-tight">Your guide progress</h1>
-        <p class="text-lg text-muted-foreground">Progress is kept in this browser. Reading never needs a login.</p>
+<BaseLayout title="Your guide progress" description="See which guides you have read, and export or import your progress." toc={[{ id: 'areas', label: 'By area' }, { id: 'counts', label: 'Exact counts' }, { id: 'backup', label: 'Export and import' }]}>
+  <article class="guide-progress min-w-0 space-y-8" data-areas={JSON.stringify(areas)} data-density="comfortable">
+    <header class="max-w-3xl space-y-3">
+      <p class="text-sm font-medium text-muted-foreground">Your reading, at a glance</p>
+      <h1 class="text-3xl font-bold tracking-tight text-balance sm:text-4xl">Your guide progress</h1>
+      <p class="text-lg text-muted-foreground">Progress stays in this browser. Reading never needs a login.</p>
+      <p class="text-muted-foreground">Only guides you mark read count toward completion. Quiz scores and checklists do not change these counts. This is your current progress, not a reading history.</p>
+    </header>
+
+    <noscript><p class="rounded-xl border p-4">Enable JavaScript to see progress saved in this browser or move it between browsers. You can still explore the area links below.</p></noscript>
+    <p id="storage-status" role="status" aria-live="polite" class="text-sm text-muted-foreground"></p>
+    <section aria-label="Overall reading progress" class="rounded-xl border bg-card p-5">
+      <dl class="grid grid-cols-1 gap-4 min-[360px]:grid-cols-3">
+        <div><dt class="text-sm text-muted-foreground">Marked read</dt><dd id="total-read" class="mt-1 text-3xl font-semibold tabular-nums">—</dd></div>
+        <div><dt class="text-sm text-muted-foreground">Not yet read</dt><dd id="total-remaining" class="mt-1 text-3xl font-semibold tabular-nums">—</dd></div>
+        <div><dt class="text-sm text-muted-foreground">Guides in these areas</dt><dd class="mt-1 text-3xl font-semibold tabular-nums">{number.format(areas.reduce((sum, area) => sum + area.ids.length, 0))}</dd></div>
+      </dl>
+      <p id="progress-summary" role="status" aria-live="polite" aria-atomic="true" class="mt-4 text-muted-foreground">Loading saved progress…</p>
+      <a class="mt-3 inline-flex min-h-11 items-center rounded-md border px-3 py-2 text-sm font-medium hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2" href="/blog/">Browse learning paths</a>
+    </section>
+
+    <section aria-labelledby="areas" class="space-y-4">
+      <div class="flex flex-wrap items-end justify-between gap-3">
+        <div class="space-y-1"><h2 id="areas" class="scroll-mt-6 text-xl font-semibold">By area</h2><p class="text-sm text-muted-foreground">Each bar shows the share of that area marked read. Areas have different numbers of guides.</p></div>
+        <label id="density-control" hidden class="flex items-center gap-2 text-sm" for="progress-density"><span>Spacing</span><select id="progress-density" name="density" class="min-h-11 rounded-md border bg-background px-3 py-2 text-foreground focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2"><option value="comfortable">Comfortable</option><option value="compact">Compact</option></select></label>
       </div>
-      <section aria-labelledby="areas" class="space-y-2">
-        <h2 id="areas" class="text-xl font-semibold">By area</h2>
-        <ul id="area-list" class="space-y-2"></ul>
-      </section>
-      <section aria-labelledby="backup" class="space-y-3">
-        <h2 id="backup" class="text-xl font-semibold">Export and import</h2>
-        <p>Download a file to move progress to another browser, or load one to merge it. The newer change wins for each guide.</p>
-        <div class="flex flex-wrap gap-2">
-          <Button type="button" id="export">Download progress</Button>
-          <label class="flex min-w-0 max-w-full flex-col gap-2 sm:flex-row sm:items-center"><span class="shrink-0">Load a file</span><input type="file" id="import" accept="application/json,.json" class="min-w-0 w-full max-w-full rounded-md border bg-background p-2 text-sm file:mr-3 file:rounded-md file:border-0 file:bg-muted file:px-3 file:py-1 file:text-foreground hover:file:bg-accent sm:w-auto" /></label>
-        </div>
-        <p id="backup-status" role="status" class="font-medium"></p>
-      </section>
-    </article>
-  </div>
+      <ul id="area-list" class="grid gap-3 lg:grid-cols-2">
+        {areas.map((area) => (
+          <li data-area={area.slug} class="area-card min-w-0 rounded-xl border bg-card p-4">
+            <div class="flex items-start justify-between gap-3">
+              <a id={`area-${area.slug}`} class="min-w-0 break-words font-semibold underline underline-offset-4 hover:text-primary focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2" href={area.href}>{area.name}</a>
+              <span data-percent class="shrink-0 text-sm tabular-nums text-muted-foreground">—</span>
+            </div>
+            <p data-count class="mt-2 text-sm tabular-nums text-muted-foreground">{number.format(area.ids.length)} guides in this area</p>
+            <progress hidden max={area.ids.length || 1} value="0" aria-labelledby={`area-${area.slug}`} class="area-bar mt-3 block h-2.5 w-full overflow-hidden rounded-full">0</progress>
+          </li>
+        ))}
+      </ul>
+    </section>
+
+    <section aria-labelledby="counts" class="space-y-3">
+      <h2 id="counts" class="scroll-mt-6 text-xl font-semibold">Exact counts</h2>
+      <div class="overflow-x-auto rounded-xl border" role="region" aria-label="Guide progress counts" tabindex="0">
+        <table class="w-full min-w-[36rem] text-sm tabular-nums">
+          <caption class="px-4 py-3 text-left text-muted-foreground">The same counts as the bars. Percentages are rounded to the nearest whole percent.</caption>
+          <thead class="bg-muted text-left"><tr><th scope="col">Area</th><th scope="col" class="text-right">Read</th><th scope="col" class="text-right">Not yet read</th><th scope="col" class="text-right">Total</th><th scope="col" class="text-right">Complete</th></tr></thead>
+          <tbody>{areas.map((area) => <tr data-count-row={area.slug} class="border-t"><th scope="row" class="text-left font-medium"><a class="underline underline-offset-4 hover:text-primary focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2" href={area.href}>{area.name}</a></th><td data-read class="text-right">—</td><td data-remaining class="text-right">—</td><td class="text-right">{number.format(area.ids.length)}</td><td data-percent class="text-right">—</td></tr>)}</tbody>
+          <tfoot class="border-t bg-muted font-medium"><tr><th scope="row" class="text-left">All areas</th><td id="table-read" class="text-right">—</td><td id="table-remaining" class="text-right">—</td><td class="text-right">{number.format(areas.reduce((sum, area) => sum + area.ids.length, 0))}</td><td id="table-percent" class="text-right">—</td></tr></tfoot>
+        </table>
+      </div>
+    </section>
+
+    <section aria-labelledby="backup" class="space-y-3 rounded-xl border p-5">
+      <h2 id="backup" class="scroll-mt-6 text-xl font-semibold">Export and import</h2>
+      <p>Download a file to move progress to another browser, or load one to merge it. The newer change wins for each guide, including resets. Importing an older file does not undo a newer reset.</p>
+      <p class="text-sm text-muted-foreground">Files are processed on this device, not uploaded. Reset a guide from its study page when you want to start it again.</p>
+      <div class="flex flex-wrap items-center gap-3">
+        <Button type="button" id="export" disabled>Download progress</Button>
+        <label class="flex min-w-0 max-w-full flex-col gap-2"><span class="text-sm font-medium">Load a progress file</span><input type="file" id="import" name="progress-file" disabled accept="application/json,.json" aria-describedby="backup-status" class="min-h-11 min-w-0 w-full max-w-full rounded-md border bg-background p-2 text-sm file:mr-3 file:rounded-md file:border-0 file:bg-muted file:px-3 file:py-1 file:text-foreground hover:file:bg-accent focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2" /></label>
+      </div>
+      <p id="backup-status" role="status" aria-live="polite" aria-atomic="true" class="text-sm font-medium"></p>
+    </section>
+  </article>
 </BaseLayout>
 
+<style>
+  .guide-progress [hidden] { display: none !important; }
+  .guide-progress th, .guide-progress td { padding: 0.75rem 1rem; }
+  .guide-progress [role='region']:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+  .guide-progress a, .guide-progress button, .guide-progress select { touch-action: manipulation; }
+  .guide-progress[data-density='compact'] .area-card { padding: 0.75rem; }
+  .guide-progress[data-density='compact'] #area-list { gap: 0.5rem; }
+  .guide-progress[data-density='compact'] th, .guide-progress[data-density='compact'] td { padding: 0.5rem 0.75rem; }
+  .area-bar { appearance: none; border: 0; background: var(--muted); color: var(--primary); }
+  .area-bar::-webkit-progress-bar { background: var(--muted); border-radius: 9999px; }
+  .area-bar::-webkit-progress-value { background: var(--primary); border-radius: 9999px; }
+  .area-bar::-moz-progress-bar { background: var(--primary); border-radius: 9999px; }
+  @media (forced-colors: active) { .area-bar { appearance: auto; } }
+</style>
+
 <script>
-  import { exportStore, loadStore, mergeStores, parseStore, saveStore, tally } from '~/lib/progress.ts';
+  import { exportStore, loadStore, mergeStores, parseStore, saveStore, STORAGE_KEY, tally } from '~/lib/progress.ts';
 
   const root = document.querySelector<HTMLElement>('[data-areas]');
   if (root) {
     const areas: { slug: string; name: string; href: string; ids: string[] }[] = JSON.parse(root.dataset.areas ?? '[]');
-    const list = document.getElementById('area-list') as HTMLElement;
+    const ids = areas.flatMap((area) => area.ids);
+    const number = new Intl.NumberFormat('en-IN');
+    const percent = new Intl.NumberFormat('en-IN', { style: 'percent', maximumFractionDigits: 0 });
     const status = document.getElementById('backup-status') as HTMLElement;
+    const storageStatus = document.getElementById('storage-status') as HTMLElement;
+    const importInput = document.getElementById('import') as HTMLInputElement;
+    const exportButton = document.getElementById('export') as HTMLButtonElement;
+    const density = document.getElementById('progress-density') as HTMLSelectElement;
+    let storage: Storage | undefined;
+    try {
+      storage = window.localStorage;
+    } catch {
+      storageStatus.textContent = 'This browser blocked access to saved progress. Allow site storage to view, import, or download it.';
+    }
+    const views = areas.map((area) => ({
+      area,
+      card: root.querySelector<HTMLElement>(`[data-area="${area.slug}"]`)!,
+      row: root.querySelector<HTMLElement>(`[data-count-row="${area.slug}"]`)!,
+    }));
+    const text = (id: string, value: string) => { document.getElementById(id)!.textContent = value; };
     const render = () => {
-      const store = loadStore(window.localStorage);
-      list.replaceChildren(
-        ...areas.map((a) => {
-          const t = tally(store, a.ids);
-          const li = document.createElement('li');
-          const link = document.createElement('a');
-          link.href = a.href;
-          link.className = 'font-medium underline underline-offset-4';
-          link.textContent = a.name;
-          li.append(link, ` ${t.read} of ${t.total} read (${t.percent}%)`);
-          return li;
-        }),
-      );
+      if (!storage) {
+        text('progress-summary', 'Saved progress is unavailable. Area totals are still shown below.');
+        return;
+      }
+      const store = loadStore(storage);
+      const total = tally(store, ids);
+      text('total-read', number.format(total.read));
+      text('total-remaining', number.format(total.total - total.read));
+      text('table-read', number.format(total.read));
+      text('table-remaining', number.format(total.total - total.read));
+      text('table-percent', percent.format(total.percent / 100));
+      text('progress-summary', total.total === 0
+        ? 'There are no guides in these areas yet.'
+        : total.read === 0
+          ? 'No guides marked read yet. Choose an area below to start a learning path.'
+          : total.read === total.total
+            ? `All ${number.format(total.total)} guides are marked read. You can revisit any area below.`
+            : `${number.format(total.read)} of ${number.format(total.total)} guides marked read (${percent.format(total.percent / 100)}). Choose an area to continue.`);
+      for (const { area, card, row } of views) {
+        const count = tally(store, area.ids);
+        const share = percent.format(count.percent / 100);
+        const label = count.total === 0 ? 'No guides in this area yet' : `${number.format(count.read)} of ${number.format(count.total)} marked read`;
+        card.querySelector<HTMLElement>('[data-count]')!.textContent = label;
+        card.querySelector<HTMLElement>('[data-percent]')!.textContent = share;
+        const bar = card.querySelector('progress')!;
+        bar.value = count.read;
+        bar.hidden = false;
+        bar.setAttribute('aria-valuetext', `${label}; ${share}`);
+        row.querySelector<HTMLElement>('[data-read]')!.textContent = number.format(count.read);
+        row.querySelector<HTMLElement>('[data-remaining]')!.textContent = number.format(count.total - count.read);
+        row.querySelector<HTMLElement>('[data-percent]')!.textContent = share;
+      }
     };
-    document.getElementById('export')?.addEventListener('click', () => {
-      const blob = new Blob([exportStore(loadStore(window.localStorage))], { type: 'application/json' });
+    const restoreDensity = () => {
+      density.value = new URL(window.location.href).searchParams.get('density') === 'compact' ? 'compact' : 'comfortable';
+      root.dataset.density = density.value;
+    };
+    density.addEventListener('change', () => {
+      const url = new URL(window.location.href);
+      if (density.value === 'compact') url.searchParams.set('density', 'compact');
+      else url.searchParams.delete('density');
+      window.history.replaceState(null, '', url);
+      root.dataset.density = density.value;
+    });
+    window.addEventListener('popstate', restoreDensity);
+    window.addEventListener('storage', (event) => {
+      if (event.storageArea === storage && (event.key === STORAGE_KEY || event.key === null)) render();
+    });
+    exportButton.addEventListener('click', () => {
+      if (!storage) return;
+      const blob = new Blob([exportStore(loadStore(storage))], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
@@ -65,17 +175,29 @@ const areas = AREAS.map((a) => ({ slug: a.slug, name: a.name, href: areaHref(a.s
       URL.revokeObjectURL(url);
       status.textContent = 'Progress file downloaded.';
     });
-    document.getElementById('import')?.addEventListener('change', async (event) => {
-      const file = (event.currentTarget as HTMLInputElement).files?.[0];
-      if (!file) return;
+    importInput.addEventListener('change', async () => {
+      const file = importInput.files?.[0];
+      if (!file || !storage) return;
+      importInput.disabled = true;
+      importInput.removeAttribute('aria-invalid');
+      status.textContent = 'Loading progress…';
       try {
-        const merged = mergeStores(loadStore(window.localStorage), parseStore(await file.text()));
-        status.textContent = saveStore(window.localStorage, merged) ? 'Progress loaded and merged.' : 'This browser blocked saving.';
+        const incoming = parseStore(await file.text());
+        const merged = mergeStores(loadStore(storage), incoming);
+        status.textContent = saveStore(storage, merged) ? 'Progress loaded and merged. Counts are updated above.' : 'This browser blocked saving. Allow site storage, then load the file again.';
         render();
       } catch (error) {
-        status.textContent = error instanceof Error ? error.message : 'Could not read that file.';
+        importInput.setAttribute('aria-invalid', 'true');
+        status.textContent = `${error instanceof Error ? error.message : 'Could not read that file.'} Choose a JSON progress file downloaded from ORIZ.`;
+      } finally {
+        importInput.disabled = false;
+        importInput.value = '';
       }
     });
+    exportButton.disabled = !storage;
+    importInput.disabled = !storage;
+    document.getElementById('density-control')!.hidden = false;
+    restoreDensity();
     render();
   }
 </script>

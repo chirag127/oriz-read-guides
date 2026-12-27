@@ -123,6 +123,30 @@ describe('progress', () => {
     const c = markRead(emptyStore(), 'invest/a', t2);
     expect(mergeStores(resetGuide(emptyStore(), 'invest/a', t1), c).guides['invest/a']?.read).toBe(t2);
   });
+  it('keeps the catalog denominator for empty, partial and completed progress', () => {
+    const ids = ['invest/a', 'invest/b', 'invest/c'];
+    expect(tally(emptyStore(), ids)).toEqual({ total: 3, read: 0, percent: 0 });
+    expect(tally(emptyStore(), [])).toEqual({ total: 0, read: 0, percent: 0 });
+    let store = markRead(emptyStore(), 'retired/guide', t1);
+    store = setQuiz(store, 'invest/a', 5, 5, t1);
+    expect(tally(store, ids)).toEqual({ total: 3, read: 0, percent: 0 });
+    store = markRead(store, 'invest/a', t1);
+    expect(tally(store, ids)).toEqual({ total: 3, read: 1, percent: 33 });
+    store = markRead(markRead(store, 'invest/b', t1), 'invest/c', t1);
+    expect(tally(store, ids)).toEqual({ total: 3, read: 3, percent: 100 });
+    expect(nextUp(store, ids)).toBeUndefined();
+  });
+  it('preserves resets through export/import, including equal-time changes', () => {
+    const older = markRead(emptyStore(), 'invest/a', t1);
+    const reset = parseStore(exportStore(resetGuide(older, 'invest/a', t2)));
+    for (const merged of [mergeStores(reset, older), mergeStores(older, reset)]) {
+      expect(merged.tombstones['invest/a']).toBe(t2);
+      expect(tally(merged, ['invest/a'])).toEqual({ total: 1, read: 0, percent: 0 });
+    }
+    const sameTimeRead = markRead(emptyStore(), 'invest/a', t2);
+    expect(mergeStores(reset, sameTimeRead).guides['invest/a']).toBeUndefined();
+    expect(mergeStores(sameTimeRead, reset).tombstones['invest/a']).toBe(t2);
+  });
 });
 
 describe('learning path', () => {

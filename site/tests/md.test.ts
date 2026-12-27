@@ -208,7 +208,7 @@ describe('READMEs and check', () => {
     }
     writeReadmes(dir);
     const hub = readFileSync(join(dir, 'README.md'), 'utf8');
-    const commands = [...hub.matchAll(/`(node scripts\/oriz-md\.mjs mdx[^`]*)`/g)].map((match) => match[1]);
+    const commands = [...hub.matchAll(/`(node scripts\/oriz-md\.mjs mdx[^`]*)`/g)].map((match) => match[1]!);
     for (const command of commands) {
       execSync(command, { cwd: dir, encoding: 'utf8', timeout: 5_000 });
     }
