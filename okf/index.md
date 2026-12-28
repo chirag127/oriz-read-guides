@@ -7,11 +7,10 @@ license: "MIT"
 
 # Oriz guides umbrella knowledge
 
-- [serving.md](serving.md): how `/blog/` and `/blog/rss.xml` are built and served through oriz-in, the post
-  snapshot, and the redirect list for old URLs.
-- [blog-rules.md](blog-rules.md): frontmatter, links, YMYL sourcing, hub boundaries and old-content migration.
-- [taxonomy.md](taxonomy.md): the 16 hubs with their categories and subcategories.
-- [pillar-plan.md](pillar-plan.md): pillar and supporting post targets, and the counts per category today.
+* [serving.md](serving.md) - How /blog/, /blog/rss.xml, the post snapshot and the old-URL redirect list are built and served without a new Worker or route.
+* [blog-rules.md](blog-rules.md) - Rules every post in the 16 hubs follows - frontmatter, links, YMYL sourcing, hub boundaries and old-content migration.
+* [taxonomy.md](taxonomy.md) - The 16 blog hubs, their categories and subcategories as each hub's lib/taxonomy.ts defines them.
+* [pillar-plan.md](pillar-plan.md) - Pillar and supporting post targets per category, with the counts each hub has today.
 
 ## Layout
 
