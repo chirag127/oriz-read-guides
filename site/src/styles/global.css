@@ -1,5 +1,6 @@
-@import '@chirag127/oriz-design/globals.css';
-@import '@chirag127/oriz-shell/shell.css';
+@import '@chirag127/oriz-theme/globals.css';
+@import '@chirag127/oriz-theme/shell.css';
+@import '@chirag127/oriz-astro/sources.css';
 
 .guides-content { line-height: 1.6; overflow-wrap: anywhere; }
 .guides-content :where(h1, h2, h3, h4) { text-wrap: balance; scroll-margin-block-start: 1.5rem; }

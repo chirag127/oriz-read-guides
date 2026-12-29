@@ -181,6 +181,14 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+overrides:
+  '@chirag127/oriz-astro': file:./vendor/chirag127-oriz-astro-0.1.0.tgz
+  '@chirag127/oriz-theme': file:./vendor/chirag127-oriz-theme-0.1.0.tgz
+  '@chirag127/oriz-ui': file:./vendor/chirag127-oriz-ui-0.1.0.tgz
+  '@chirag127/oriz-core': file:./vendor/chirag127-oriz-core-0.1.0.tgz
+  '@chirag127/oriz-browser': file:./vendor/chirag127-oriz-browser-0.1.0.tgz
+  '@chirag127/oriz-search': file:./vendor/chirag127-oriz-search-0.1.0.tgz
+
 importers:
 
   .:
@@ -188,12 +196,15 @@ importers:
       '@astrojs/react':
         specifier: ^7.1.10
         version: 7.1.10(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vite@8.4.2(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1))
-      '@chirag127/oriz-design':
-        specifier: file:../../../../oriz-misc/subs/oriz-kit/packages/oriz-design
-        version: file:../../../../oriz-misc/subs/oriz-kit/packages/oriz-design(shadcn@4.24.1)(tailwindcss@4.3.5)(tw-animate-css@1.4.0)
-      '@chirag127/oriz-shell':
-        specifier: file:../../../../oriz-misc/subs/oriz-kit/packages/oriz-shell
-        version: file:../../../../oriz-misc/subs/oriz-kit/packages/oriz-shell(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(astro@7.5.1(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1))(lucide-react@1.90.0(@types/react@19.3.3)(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@chirag127/oriz-astro':
+        specifier: file:vendor/chirag127-oriz-astro-0.1.0.tgz
+        version: file:vendor/chirag127-oriz-astro-0.1.0.tgz(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(astro@7.5.1(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1))(lucide-react@1.90.0(@types/react@19.3.3)(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@chirag127/oriz-theme':
+        specifier: file:vendor/chirag127-oriz-theme-0.1.0.tgz
+        version: file:vendor/chirag127-oriz-theme-0.1.0.tgz(shadcn@4.24.1)(tailwindcss@4.3.5)(tw-animate-css@1.4.0)
+      '@chirag127/oriz-ui':
+        specifier: file:vendor/chirag127-oriz-ui-0.1.0.tgz
+        version: file:vendor/chirag127-oriz-ui-0.1.0.tgz(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(lucide-react@1.90.0(@types/react@19.3.3)(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@tailwindcss/vite':
         specifier: 4.3.5
         version: 4.3.5(vite@8.4.2(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1))
@@ -703,23 +714,52 @@ packages:
     resolution: {integrity: sha512-CuNiSqg7+e1cO/GjffyMOm5Tt2jUF9CWHHnvQ/UkqvtkGfHdgwEC0wpmq7fkN3gxwpRnrAN0WzO3vREKmNolMQ==}
     engines: {node: '>=18'}
 
-  '@chirag127/oriz-design@file:../../../../oriz-misc/subs/oriz-kit/packages/oriz-design':
-    resolution: {directory: ../../../../oriz-misc/subs/oriz-kit/packages/oriz-design, type: directory}
-    peerDependencies:
-      shadcn: ^4.24.1
-      tailwindcss: ^4.3.5
-      tw-animate-css: ^1.4.0
-
-  '@chirag127/oriz-shell@file:../../../../oriz-misc/subs/oriz-kit/packages/oriz-shell':
-    resolution: {directory: ../../../../oriz-misc/subs/oriz-kit/packages/oriz-shell, type: directory}
+  '@chirag127/oriz-astro@file:vendor/chirag127-oriz-astro-0.1.0.tgz':
+    resolution: {integrity: sha512-bfa92Pfx2MtYw36DlMySK8wkIBUdqoX3Kg1djR7edZZV8ZgFRKtQ3Rm3r9Xamg2CO68rJ6ptdU1n2brxDo8e8g==, tarball: file:vendor/chirag127-oriz-astro-0.1.0.tgz}
+    version: 0.1.0
     peerDependencies:
       astro: ^7.5.1
       lucide-react: ^1.89.0
       react: ^19.3.0
       react-dom: ^19.3.0
+
+  '@chirag127/oriz-browser@file:vendor/chirag127-oriz-browser-0.1.0.tgz':
+    resolution: {integrity: sha512-Y2FMhhAIqqweZrQ5OFF2pyL1N+FDI0/GKXtM6nEBuMbAyxvLw2LHrXw+spAbstft/WTmnsd3X+0ahcAFrBtLkg==, tarball: file:vendor/chirag127-oriz-browser-0.1.0.tgz}
+    version: 0.1.0
+
+  '@chirag127/oriz-core@file:vendor/chirag127-oriz-core-0.1.0.tgz':
+    resolution: {integrity: sha512-7O89GgsOZn5R/239/6r7vggPN5O2Yr11AvMhzPx0GwEnH+xCBc8uMyqBzWAMo/XBsulwUrBnnvGBpVSS1TfsfQ==, tarball: file:vendor/chirag127-oriz-core-0.1.0.tgz}
+    version: 0.1.0
+
+  '@chirag127/oriz-search@file:vendor/chirag127-oriz-search-0.1.0.tgz':
+    resolution: {integrity: sha512-tFS6+SkH2kYoH3DtX9mkq10Hr19wjvSG0wBti7jPMaDqo2ppwvjf+caME1/GhCmqdj4Jv6QGyFRAaJKrVJq7RA==, tarball: file:vendor/chirag127-oriz-search-0.1.0.tgz}
+    version: 0.1.0
+    peerDependencies:
+      react: ^19.3.0
+      react-dom: ^19.3.0
+
+  '@chirag127/oriz-theme@file:vendor/chirag127-oriz-theme-0.1.0.tgz':
+    resolution: {integrity: sha512-1Eyue5/TWdw+jcJU5U695a+PCwO/bM6+n6ftUg7TJT+bIW4mr+r69EkG4FmFP8cEYY5epgbffahKlAZ9bp5JpQ==, tarball: file:vendor/chirag127-oriz-theme-0.1.0.tgz}
+    version: 0.1.0
+    peerDependencies:
+      shadcn: ^4.24.1
+      tailwindcss: ^4.3.5
+      tw-animate-css: ^1.4.0
     peerDependenciesMeta:
-      astro:
+      shadcn:
         optional: true
+      tailwindcss:
+        optional: true
+      tw-animate-css:
+        optional: true
+
+  '@chirag127/oriz-ui@file:vendor/chirag127-oriz-ui-0.1.0.tgz':
+    resolution: {integrity: sha512-eKDogJHJ03rlym7sR+G9qoS4Q3alb9dYozuDdlSOPctmx4IHkXQnoZBlX6fYaCzP/zVfwQuBWB614Lj3Pby3ng==, tarball: file:vendor/chirag127-oriz-ui-0.1.0.tgz}
+    version: 0.1.0
+    peerDependencies:
+      lucide-react: ^1.89.0
+      react: ^19.3.0
+      react-dom: ^19.3.0
 
   '@clack/core@1.6.0':
     resolution: {integrity: sha512-4GZynIB2IIe431odxesswvWTCP6orvqd6e2b07b3VFWBQRqUqIHc/EPIZwFoKS692QBp+ooPuXKaJV8g4kXuYA==}
@@ -3605,6 +3645,7 @@ packages:
 
   tw-animate-css@1.4.0:
     resolution: {integrity: sha512-7bziOlRqH0hJx80h/3mbicLW7o8qLsH5+RaLR2t+OHM3D0JlWGODQKQ4cxbK7WlvmUxpcj6Kgu6EKqjrGFe3QQ==}
+    deprecated: Versions prior to 1.5.0 are no longer maintained. Please update to version 1.5.0+
 
   type-fest@4.41.0:
     resolution: {integrity: sha512-TeTSQ6H5YHvpqVwBRcnLDCBnDOHWYu7IvGbHT6N8AOymcr9PJGjc1GTtiWZTYg0NCgYwvnYWEkVChQAr9bjfwA==}
@@ -4536,13 +4577,45 @@ snapshots:
     dependencies:
       fontkitten: 1.0.3
 
-  '@chirag127/oriz-design@file:../../../../oriz-misc/subs/oriz-kit/packages/oriz-design(shadcn@4.24.1)(tailwindcss@4.3.5)(tw-animate-css@1.4.0)':
+  '@chirag127/oriz-astro@file:vendor/chirag127-oriz-astro-0.1.0.tgz(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(astro@7.5.1(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1))(lucide-react@1.90.0(@types/react@19.3.3)(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
+      '@chirag127/oriz-browser': file:vendor/chirag127-oriz-browser-0.1.0.tgz
+      '@chirag127/oriz-core': file:vendor/chirag127-oriz-core-0.1.0.tgz
+      '@chirag127/oriz-search': file:vendor/chirag127-oriz-search-0.1.0.tgz(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(lucide-react@1.90.0(@types/react@19.3.3)(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      astro: 7.5.1(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1)
+      lucide-react: 1.90.0(@types/react@19.3.3)(react@19.3.1)
+      react: 19.3.1
+      react-dom: 19.3.1(react@19.3.1)
+    transitivePeerDependencies:
+      - '@date-fns/tz'
+      - '@types/react'
+      - '@types/react-dom'
+      - date-fns
+
+  '@chirag127/oriz-browser@file:vendor/chirag127-oriz-browser-0.1.0.tgz': {}
+
+  '@chirag127/oriz-core@file:vendor/chirag127-oriz-core-0.1.0.tgz': {}
+
+  '@chirag127/oriz-search@file:vendor/chirag127-oriz-search-0.1.0.tgz(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(lucide-react@1.90.0(@types/react@19.3.3)(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+    dependencies:
+      '@chirag127/oriz-core': file:vendor/chirag127-oriz-core-0.1.0.tgz
+      '@chirag127/oriz-ui': file:vendor/chirag127-oriz-ui-0.1.0.tgz(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(lucide-react@1.90.0(@types/react@19.3.3)(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      react: 19.3.1
+      react-dom: 19.3.1(react@19.3.1)
+    transitivePeerDependencies:
+      - '@date-fns/tz'
+      - '@types/react'
+      - '@types/react-dom'
+      - date-fns
+      - lucide-react
+
+  '@chirag127/oriz-theme@file:vendor/chirag127-oriz-theme-0.1.0.tgz(shadcn@4.24.1)(tailwindcss@4.3.5)(tw-animate-css@1.4.0)':
+    optionalDependencies:
       shadcn: 4.24.1
       tailwindcss: 4.3.5
       tw-animate-css: 1.4.0
 
-  '@chirag127/oriz-shell@file:../../../../oriz-misc/subs/oriz-kit/packages/oriz-shell(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(astro@7.5.1(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1))(lucide-react@1.90.0(@types/react@19.3.3)(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@chirag127/oriz-ui@file:vendor/chirag127-oriz-ui-0.1.0.tgz(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(lucide-react@1.90.0(@types/react@19.3.3)(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
       '@base-ui/react': 1.9.0(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       class-variance-authority: 0.7.1
@@ -4553,8 +4626,6 @@ snapshots:
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
       tailwind-merge: 3.7.3
-    optionalDependencies:
-      astro: 7.5.1(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1)
     transitivePeerDependencies:
       - '@date-fns/tz'
       - '@types/react'

@@ -1,9 +1,9 @@
 ---
 import '~/styles/global.css';
-import Base from '@chirag127/oriz-shell/BaseLayout.astro';
-import Footer from '@chirag127/oriz-shell/Footer.astro';
-import Header from '@chirag127/oriz-shell/Header.astro';
-import Sidebar from '@chirag127/oriz-shell/Sidebar.astro';
+import Base from '@chirag127/oriz-astro/BaseLayout.astro';
+import Footer from '@chirag127/oriz-astro/Footer.astro';
+import Header from '@chirag127/oriz-astro/Header.astro';
+import Sidebar from '@chirag127/oriz-astro/Sidebar.astro';
 import { HUBS, hubHref } from '~/lib/hubs.ts';
 import { BLOG_DESCRIPTION, SITE_INFO } from '~/lib/seo.ts';
 
@@ -38,8 +38,8 @@ const more = [
 
 <Base title={title} description={description} siteName="Oriz Guides" siteUrl={SITE_INFO.url} jsonLd={jsonLd}>
   <link slot="head" rel="alternate" type="application/rss+xml" title={feedTitle} href={feedHref} />
-  <Header slot="header" name="Oriz Guides" homeHref="/blog/" section="Guides" nav={nav} sidebar={sidebar} />
+  <Header slot="header" name="Oriz" homeHref="/blog/" section="Guides" nav={nav} sidebar={sidebar} />
   {sidebar && <Sidebar slot="sidebar" {...sidebar} />}
   <div class="guides-content mx-auto w-full min-w-0 max-w-7xl"><slot /></div>
-  <Footer slot="footer" name="Oriz Guides" blurb={SITE_INFO.tagline} sectionTitle="Guides" links={nav} toolsTitle="Hubs" tools={[]} more={more} credit="Guides are not professional advice." />
+  <Footer slot="footer" name="Oriz Guides" blurb={SITE_INFO.tagline} sectionTitle="Guides" links={nav} toolsTitle="Hubs" tools={[]} more={more} credit="Guides are not professional advice." {...{ home: { label: 'Oriz home', href: 'https://oriz.in/' }, legal: [{ label: 'Privacy policy', href: '/legal/privacy/' }, { label: 'Terms of use', href: '/legal/terms/' }, { label: 'Cookies', href: '/legal/cookies/' }], license: 'MIT', sourceHref: 'https://github.com/chirag127', copyright: `© ${new Date().getFullYear()} Oriz by Chirag Singhal. Open source under ` }} />
 </Base>
