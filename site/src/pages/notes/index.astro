@@ -1,6 +1,5 @@
 ---
 import { Badge } from '@chirag127/oriz-ui/badge';
-import { Card, CardDescription, CardHeader, CardTitle } from '@chirag127/oriz-ui/card';
 import BaseLayout from '~/layouts/BaseLayout.astro';
 import { getNoteMetas } from '~/lib/note-entries.ts';
 import { KIND_LABEL, NOTES_DESCRIPTION, NOTES_FEED_PATH, noteHref } from '~/lib/notes.ts';
@@ -21,27 +20,23 @@ const jsonLd = [
 
 <BaseLayout title="Notes" description={NOTES_DESCRIPTION} jsonLd={jsonLd} feedHref={NOTES_FEED_PATH} feedTitle="Oriz notes">
   <div class="mx-auto w-full min-w-0 max-w-4xl">
-    <div class="space-y-2">
+    <header class="max-w-3xl space-y-3">
       <h1 class="text-3xl font-bold tracking-tight sm:text-4xl">Notes</h1>
       <p class="text-lg text-muted-foreground">{NOTES_DESCRIPTION}</p>
-      <p class="text-sm"><a href={NOTES_FEED_PATH} class="font-medium underline underline-offset-4">RSS feed of notes</a></p>
-    </div>
+      <p class="text-sm"><a href={NOTES_FEED_PATH} class="font-medium underline underline-offset-4 hover:text-primary">RSS feed of notes</a></p>
+    </header>
     {notes.length === 0 ? (
       <p class="mt-8 text-muted-foreground">No notes yet.</p>
     ) : (
-      <ul class="mt-6 grid gap-4">
+      <ul class="mt-8 border-t">
         {notes.map((n) => (
-          <li>
-            <Card>
-              <CardHeader>
-                <div class="flex flex-wrap items-center gap-2">
-                  <Badge variant="secondary">{KIND_LABEL[n.kind]}</Badge>
-                  <time datetime={n.published} class="text-sm text-muted-foreground">{n.published}</time>
-                </div>
-                <CardTitle className="text-xl font-semibold"><a href={noteHref(n.slug)} class="hover:underline">{n.title}</a></CardTitle>
-                <CardDescription>{n.description}</CardDescription>
-              </CardHeader>
-            </Card>
+          <li class="space-y-2 border-b py-5">
+            <div class="flex flex-wrap items-center gap-2">
+              <Badge variant="outline">{KIND_LABEL[n.kind]}</Badge>
+              <time datetime={n.published} class="text-sm text-muted-foreground">{n.published}</time>
+            </div>
+            <h2 class="text-xl font-semibold"><a href={noteHref(n.slug)} class="underline underline-offset-4 hover:text-primary">{n.title}</a></h2>
+            <p class="text-muted-foreground">{n.description}</p>
           </li>
         ))}
       </ul>

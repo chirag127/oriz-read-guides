@@ -27,35 +27,35 @@ const jsonLd = [
 ---
 
 <BaseLayout title={`${area.name}: learning path`} description={`${area.summary} Guides ordered from beginner to advanced.`} jsonLd={jsonLd} toc={toc}>
-  <div class="w-full min-w-0">
-    <article class="min-w-0 flex-1 space-y-6" data-path data-ids={JSON.stringify(ids)}>
-      <div class="space-y-2">
-        <p class="text-sm"><a href="/blog/" class="underline underline-offset-4">All guide areas</a></p>
-        <h1 class="text-3xl font-bold tracking-tight">{area.name}</h1>
-        <p class="text-lg text-muted-foreground">{area.summary}</p>
-        <p class="text-sm">Hubs: {hubs.map((h, i) => <><a href={hubHref(h.slug)} class="underline underline-offset-4">{h.name}</a>{i < hubs.length - 1 ? ', ' : ''}</>)}</p>
-        {area.ymyl && <Badge variant="outline">Sources checked</Badge>}
+  <article class="w-full min-w-0 max-w-4xl space-y-8" data-path data-ids={JSON.stringify(ids)}>
+    <header class="space-y-3">
+      <nav aria-label="Breadcrumb" class="text-sm text-muted-foreground"><a href="/blog/" class="underline underline-offset-4 hover:text-primary">All guide areas</a></nav>
+      <h1 class="text-3xl font-bold tracking-tight sm:text-4xl">{area.name}</h1>
+      <p class="text-lg text-muted-foreground">{area.summary}</p>
+      <p class="text-sm text-muted-foreground">Hubs: {hubs.map((h, i) => <><a href={hubHref(h.slug)} class="text-foreground underline underline-offset-4 hover:text-primary">{h.name}</a>{i < hubs.length - 1 ? ', ' : ''}</>)}</p>
+      {area.ymyl && <Badge variant="outline">Sources checked</Badge>}
+      <div class="space-y-2 border-t pt-4">
         <p id="path-progress" role="status" class="font-medium">{ids.length} guides. Your progress is saved in this browser.</p>
         <progress id="path-bar" max={ids.length} value="0" class="h-2 w-full max-w-md"></progress>
         <p id="path-next" class="text-sm"></p>
       </div>
-      {LEVELS.filter((l) => path[l].length > 0).map((level) => (
-        <section aria-labelledby={level} class="space-y-2">
-          <h2 id={level} class="scroll-mt-4 text-xl font-semibold">{LEVEL_LABEL[level]} <span class="text-sm font-normal text-muted-foreground">({path[level].length})</span></h2>
-          <ol class="space-y-2">
-            {path[level].map((g) => (
-              <li class="flex flex-wrap items-baseline gap-x-3 gap-y-1" data-guide={g.id}>
-                <span class="read-mark w-5 text-center" aria-hidden="true"></span>
-                <a href={postHref(g.hub, g.slug)} class="font-medium underline underline-offset-4">{g.title}</a>
-                <span class="text-sm text-muted-foreground">{sizeTier(g.minutes)}, {g.minutes} min</span>
-                <a href={studyHref(g.hub, g.slug)} class="text-sm underline underline-offset-4">Study and quiz</a>
-              </li>
-            ))}
-          </ol>
-        </section>
-      ))}
-    </article>
-  </div>
+    </header>
+    {LEVELS.filter((l) => path[l].length > 0).map((level) => (
+      <section aria-labelledby={level} class="space-y-3">
+        <h2 id={level} class="scroll-mt-4 text-xl font-semibold">{LEVEL_LABEL[level]} <span class="text-sm font-normal text-muted-foreground">({path[level].length})</span></h2>
+        <ol class="border-t">
+          {path[level].map((g) => (
+            <li class="flex flex-wrap items-baseline gap-x-3 gap-y-1 border-b py-3" data-guide={g.id}>
+              <span class="read-mark w-5 shrink-0 text-center text-muted-foreground" aria-hidden="true"></span>
+              <a href={postHref(g.hub, g.slug)} class="min-w-0 font-medium underline underline-offset-4 hover:text-primary">{g.title}</a>
+              <span class="text-sm text-muted-foreground">{sizeTier(g.minutes)}, {g.minutes} min</span>
+              <a href={studyHref(g.hub, g.slug)} class="text-sm underline underline-offset-4 hover:text-primary">Study and quiz</a>
+            </li>
+          ))}
+        </ol>
+      </section>
+    ))}
+  </article>
 </BaseLayout>
 
 <script>

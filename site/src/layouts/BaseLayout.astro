@@ -24,7 +24,8 @@ const sidebar = toc === undefined ? undefined : {
   ],
 };
 const nav = [
-  { label: 'All hubs', href: '/blog/' },
+  { label: 'Guides', href: '/blog/' },
+  { label: 'All hubs', href: '/guides/' },
   { label: 'Notes', href: '/notes/' },
   { label: 'RSS', href: '/blog/rss.xml' },
   { label: 'All tools', href: '/tools/' },
@@ -38,7 +39,7 @@ const more = [
 
 <Base title={title} description={description} siteName="Oriz Guides" siteUrl={SITE_INFO.url} jsonLd={jsonLd}>
   <link slot="head" rel="alternate" type="application/rss+xml" title={feedTitle} href={feedHref} />
-  <Header slot="header" name="Oriz" homeHref="/blog/" section="Guides" nav={nav} sidebar={sidebar} />
+  <Header slot="header" name="Oriz" homeHref="/" section="Guides" nav={nav} sidebar={sidebar} />
   {sidebar && <Sidebar slot="sidebar" {...sidebar} />}
   <div class="guides-content mx-auto w-full min-w-0 max-w-7xl"><slot /></div>
   <Footer slot="footer" name="Oriz Guides" blurb={SITE_INFO.tagline} sectionTitle="Guides" links={nav} toolsTitle="Hubs" tools={[]} more={more} credit="Guides are not professional advice." {...{ home: { label: 'Oriz home', href: 'https://oriz.in/' }, legal: [{ label: 'Privacy policy', href: '/legal/privacy/' }, { label: 'Terms of use', href: '/legal/terms/' }, { label: 'Cookies', href: '/legal/cookies/' }], license: 'MIT', sourceHref: 'https://github.com/chirag127', copyright: `© ${new Date().getFullYear()} Oriz by Chirag Singhal. Open source under ` }} />

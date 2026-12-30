@@ -2,26 +2,32 @@
 @import '@chirag127/oriz-theme/shell.css';
 @import '@chirag127/oriz-astro/sources.css';
 
-.guides-content { line-height: 1.6; overflow-wrap: anywhere; }
-.guides-content :where(h1, h2, h3, h4) { text-wrap: balance; scroll-margin-block-start: 1.5rem; }
-.guides-content :where(p, li) { text-wrap: pretty; }
-.guides-content :where(a, button, input, summary):focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; }
-.guides-content :where(a):hover { text-decoration: underline; text-underline-offset: 4px; }
+.guides-content { padding-block: clamp(.25rem, 1vw, .75rem) clamp(1rem, 2vw, 1.5rem); line-height: 1.6; }
+.guides-content :where(h1, h2, h3, h4) { overflow-wrap: anywhere; text-wrap: balance; scroll-margin-block-start: 1.5rem; }
+.guides-content :where(p, li) { overflow-wrap: anywhere; text-wrap: pretty; }
+.guides-content :where(.lede, .oriz-reading p, article > p, article > header p, article > div > p) { max-width: 70ch; }
 .guides-content :where(li, fieldset, label) { min-width: 0; }
 .guides-content :where(img, video, iframe) { max-width: 100%; }
 .guides-content :where(input[type='checkbox'], input[type='radio'], progress) { accent-color: var(--primary); }
-.lede, article p { max-width: 70ch; }
 
-.note-body > * + * { margin-top: 1rem; }
-.note-body h2 { margin-top: 2rem; font-size: 1.4rem; font-weight: 600; }
-.note-body h3 { margin-top: 1.5rem; font-size: 1.15rem; font-weight: 600; }
-.note-body a { text-decoration: underline; text-underline-offset: 4px; }
-.note-body ul { list-style: disc; padding-left: 1.5rem; }
-.note-body ol { list-style: decimal; padding-left: 1.5rem; }
-.note-body blockquote { border-left: 3px solid var(--border); padding-left: 1rem; color: var(--muted-foreground); }
-.note-body code { font-size: 0.9em; }
-.note-body pre { max-width: 100%; overflow-x: auto; padding: 1rem; border: 1px solid var(--border); border-radius: var(--radius); }
-.note-body pre code { overflow-wrap: normal; }
-.note-body table { display: block; max-width: 100%; overflow-x: auto; border-collapse: collapse; }
-.note-body :where(th, td) { padding: 0.5rem 0.75rem; border: 1px solid var(--border); text-align: start; }
-.note-body th { background: var(--muted); font-weight: 600; }
+/* Keep keyboard focus visible in both content and the shared Guides shell. */
+.guides-content :where(a, button, input, select, textarea, summary):focus-visible,
+body:has(.guides-content) :where([data-oriz-header], nav[aria-label='Hub navigation'], footer) :where(a, button, summary):focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; }
+@media (forced-colors: active) {
+  .guides-content :where(a, button, input, select, textarea, summary):focus-visible,
+  body:has(.guides-content) :where([data-oriz-header], nav[aria-label='Hub navigation'], footer) :where(a, button, summary):focus-visible { outline-color: Highlight; }
+}
+
+.guides-content .note-body > * + * { margin-top: 1rem; }
+.guides-content .note-body h2 { margin-top: 2rem; font-size: 1.4rem; font-weight: 600; }
+.guides-content .note-body h3 { margin-top: 1.5rem; font-size: 1.15rem; font-weight: 600; }
+.guides-content .note-body a { text-decoration: underline; text-underline-offset: 4px; }
+.guides-content .note-body ul { list-style: disc; padding-left: 1.5rem; }
+.guides-content .note-body ol { list-style: decimal; padding-left: 1.5rem; }
+.guides-content .note-body blockquote { border-left: 3px solid var(--border); padding-left: 1rem; color: var(--muted-foreground); }
+.guides-content .note-body code { font-size: 0.9em; }
+.guides-content .note-body pre { max-width: 100%; overflow-x: auto; padding: 1rem; border: 1px solid var(--border); border-radius: var(--radius); }
+.guides-content .note-body pre code { overflow-wrap: normal; }
+.guides-content .note-body table { display: block; max-width: 100%; overflow-x: auto; border-collapse: collapse; }
+.guides-content .note-body :where(th, td) { padding: 0.5rem 0.75rem; border: 1px solid var(--border); text-align: start; }
+.guides-content .note-body th { background: var(--muted); font-weight: 600; }

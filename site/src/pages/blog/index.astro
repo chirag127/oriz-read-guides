@@ -1,6 +1,4 @@
 ---
-import { Badge } from '@chirag127/oriz-ui/badge';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@chirag127/oriz-ui/card';
 import BaseLayout from '~/layouts/BaseLayout.astro';
 import { AREAS, areaHref } from '~/lib/areas.ts';
 import { FEED_PATH, summarize } from '~/lib/feed.ts';
@@ -32,57 +30,64 @@ const jsonLd = [
 
 <BaseLayout title={`Guides: ${AREAS.length} areas`} description={BLOG_DESCRIPTION} jsonLd={jsonLd} toc={toc}>
   <div class="w-full min-w-0">
-    <article class="min-w-0 flex-1">
-      <div class="space-y-2">
-        <h1 class="text-3xl font-bold tracking-tight sm:text-4xl">Guides</h1>
-        <p class="text-lg text-muted-foreground">{total} guides in {AREAS.length} areas. Each area is a learning path from beginner to advanced, with a checklist, key points and a 5-question quiz for every guide. Money, tax, health and law guides cite primary sources and show the date they were last checked.</p>
-        <p class="text-sm"><a href={FEED_PATH} class="font-medium underline underline-offset-4">RSS feed of the 100 newest guides</a> · <a href="/blog/progress/" class="font-medium underline underline-offset-4">Your progress</a></p>
-      </div>
-      <h2 id="areas" class="mt-6 scroll-mt-4 text-xl font-semibold">{AREAS.length} guide areas</h2>
-      <ul class="mt-3 grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(min(100%,24rem),1fr))]">
-        {AREAS.map((area) => (
-          <li>
-            <Card className="h-full">
-              <CardHeader>
-                <div class="flex flex-wrap items-center gap-2">
-                  <Badge variant="secondary">{counts.get(area.slug) ?? 0} guides</Badge>
-                  {area.ymyl && <Badge variant="outline">Sources checked</Badge>}
-                </div>
-                <CardTitle className="text-lg font-semibold"><a href={areaHref(area.slug)} class="hover:underline">{area.name}</a></CardTitle>
-                <CardDescription>{area.summary}</CardDescription>
-              </CardHeader>
-            </Card>
-          </li>
-        ))}
-      </ul>
-      <h2 id="hubs" class="mt-8 scroll-mt-4 text-xl font-semibold">All {HUBS.length} hubs</h2>
-      <ul class="mt-3 grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(min(100%,24rem),1fr))]">
-        {HUBS.map((hub) => {
-          const s = bySlug.get(hub.slug);
-          const post = s?.featured;
-          return (
-            <li>
-              <Card className="h-full">
-                <CardHeader>
-                  <div class="flex flex-wrap items-center gap-2">
-                    <Badge variant="secondary">{s?.count ?? 0} guides</Badge>
-                    {hub.ymyl && <Badge variant="outline">Sources checked</Badge>}
-                  </div>
-                  <CardTitle className="text-lg font-semibold"><a href={hubHref(hub.slug)} class="hover:underline">{hub.name}</a></CardTitle>
-                  <CardDescription>{hub.summary}</CardDescription>
-                </CardHeader>
-                {post && (
-                  <CardContent className="mt-auto">
-                    <p class="text-sm"><span class="text-muted-foreground">Start with: </span><a href={postHref(post.hub, post.slug)} class="font-medium underline underline-offset-4">{post.title}</a></p>
-                  </CardContent>
-                )}
-              </Card>
+    <article class="min-w-0">
+      <header class="border-b border-border pb-8">
+        <p class="text-sm font-semibold text-primary">Learn at your own pace</p>
+        <h1 class="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">Guides</h1>
+        <p class="mt-3 text-lg text-muted-foreground">{total} guides in {AREAS.length} areas. Each area is a learning path from beginner to advanced, with a checklist, key points and a 5-question quiz for every guide. Money, tax, health and law guides cite primary sources and show the date they were last checked.</p>
+        <div class="mt-5 flex flex-wrap items-center gap-x-5 gap-y-3 text-sm">
+          <a href="#areas" class="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 font-semibold text-primary-foreground">Choose a learning area <span aria-hidden="true">↓</span></a>
+          <a href="/blog/progress/" class="font-medium underline underline-offset-4">Your progress</a>
+          <a href={FEED_PATH} class="font-medium underline underline-offset-4">RSS feed of the 100 newest guides</a>
+        </div>
+      </header>
+
+      <section aria-labelledby="areas">
+        <h2 id="areas" class="mt-8 scroll-mt-4 text-xl font-semibold">{AREAS.length} guide areas</h2>
+        <p class="mt-1 text-sm text-muted-foreground">Choose a subject to explore its learning path.</p>
+        <ul class="mt-4 grid gap-x-8 [grid-template-columns:repeat(auto-fit,minmax(min(100%,24rem),1fr))]">
+          {AREAS.map((area) => (
+            <li class="border-b border-border">
+              <a href={areaHref(area.slug)} class="group flex h-full gap-4 rounded-sm py-4 hover:bg-muted/50">
+                <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary" aria-hidden="true">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7v14M3 18V5a2 2 0 0 1 2-2h3a4 4 0 0 1 4 4 4 4 0 0 1 4-4h3a2 2 0 0 1 2 2v13h-5a4 4 0 0 0-4 3 4 4 0 0 0-4-3H3Z" /></svg>
+                </span>
+                <span class="min-w-0 flex-1">
+                  <span class="flex items-start justify-between gap-3"><span class="font-semibold group-hover:underline">{area.name}</span><span class="text-muted-foreground" aria-hidden="true">↗</span></span>
+                  <span class="mt-1 block text-sm text-muted-foreground">{area.summary}</span>
+                  <span class="mt-2 block text-xs font-medium text-muted-foreground">{counts.get(area.slug) ?? 0} guides{area.ymyl && ' · Sources checked'}</span>
+                </span>
+              </a>
             </li>
-          );
-        })}
-      </ul>
-      <h2 id="progress" class="mt-8 scroll-mt-4 text-xl font-semibold">Your progress</h2>
-      <p class="mt-2">Progress is saved in this browser. <a href="/blog/progress/" class="underline underline-offset-4">See it, export it or import it</a>.</p>
+          ))}
+        </ul>
+      </section>
+
+      <section aria-labelledby="hubs">
+        <h2 id="hubs" class="mt-10 scroll-mt-4 text-xl font-semibold">All {HUBS.length} hubs</h2>
+        <p class="mt-1 text-sm text-muted-foreground">Browse a specific topic or start with a featured guide.</p>
+        <ul class="mt-4 grid gap-x-8 [grid-template-columns:repeat(auto-fit,minmax(min(100%,24rem),1fr))]">
+          {HUBS.map((hub) => {
+            const s = bySlug.get(hub.slug);
+            const post = s?.featured;
+            return (
+              <li class="border-b border-border py-4">
+                <a href={hubHref(hub.slug)} class="group block rounded-sm">
+                  <span class="flex items-start justify-between gap-3"><span class="font-semibold group-hover:underline">{hub.name}</span><span class="text-primary" aria-hidden="true">↗</span></span>
+                  <span class="mt-1 block text-sm text-muted-foreground">{hub.summary}</span>
+                  <span class="mt-2 block text-xs font-medium text-muted-foreground">{s?.count ?? 0} guides{hub.ymyl && ' · Sources checked'}</span>
+                </a>
+                {post && <p class="mt-3 text-sm"><span class="text-muted-foreground">Start with: </span><a href={postHref(post.hub, post.slug)} class="font-medium underline underline-offset-4">{post.title}</a></p>}
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+
+      <section aria-labelledby="progress" class="mt-10 border-t border-border pt-6">
+        <h2 id="progress" class="scroll-mt-4 text-xl font-semibold">Your progress</h2>
+        <p class="mt-2">Progress is saved in this browser. <a href="/blog/progress/" class="font-medium underline underline-offset-4">See it, export it or import it</a>.</p>
+      </section>
     </article>
   </div>
 </BaseLayout>

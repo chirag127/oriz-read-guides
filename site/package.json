@@ -27,7 +27,7 @@
   },
   "dependencies": {
     "@astrojs/react": "^7.1.10",
-    "@chirag127/oriz-astro": "file:./vendor/chirag127-oriz-astro-0.1.0.tgz",
+    "@chirag127/oriz-astro": "file:./vendor/chirag127-oriz-astro-0.1.0-light-default.tgz",
     "@chirag127/oriz-theme": "file:./vendor/chirag127-oriz-theme-0.1.0.tgz",
     "@chirag127/oriz-ui": "file:./vendor/chirag127-oriz-ui-0.1.0.tgz",
     "@tailwindcss/vite": "4.3.5",
