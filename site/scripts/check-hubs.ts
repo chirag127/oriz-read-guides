@@ -14,6 +14,7 @@ import {
   checkDuplicateSlugs,
   checkFrontmatter,
   checkLink,
+  checkRelativeLinks,
   checkToolLinks,
   internalLinks,
   type Problem,
@@ -54,14 +55,19 @@ for (const { slug } of HUBS) {
 }
 
 const slugsByHub = new Map<string, Set<string>>();
+const filesByHub = new Map<string, Set<string>>();
 for (const post of posts) {
   const set = slugsByHub.get(post.hub) ?? new Set<string>();
   set.add(text(post.data?.slug));
   slugsByHub.set(post.hub, set);
+  const files = filesByHub.get(post.hub) ?? new Set<string>();
+  files.add(post.rel);
+  filesByHub.set(post.hub, files);
 }
 
 for (const post of posts) {
   problems.push(...checkFrontmatter(post, taxonomies.get(post.hub) ?? null));
+  problems.push(...checkRelativeLinks(post, filesByHub.get(post.hub) ?? new Set()));
   for (const href of internalLinks(post.body)) {
     const verdict = checkLink(href, post.hub, slugsByHub, taxonomies);
     if (!verdict.ok)

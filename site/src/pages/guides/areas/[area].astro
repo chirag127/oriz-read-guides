@@ -1,5 +1,4 @@
 ---
-import { Badge } from '@chirag127/oriz-ui/badge';
 import BaseLayout from '~/layouts/BaseLayout.astro';
 import { AREAS, areaHref, LEVEL_LABEL, LEVELS, studyHref } from '~/lib/areas.ts';
 import { getGuides } from '~/lib/guides-data.ts';
@@ -20,20 +19,19 @@ const jsonLd = [
     '@type': 'CollectionPage',
     name: area.name,
     url: absoluteUrl(areaHref(area.slug)),
-    isPartOf: { '@type': 'WebSite', name: 'Oriz Guides', url: absoluteUrl('/blog/') },
+    isPartOf: { '@type': 'WebSite', name: 'Oriz Guides', url: absoluteUrl('/guides/') },
     inLanguage: 'en-IN',
   },
 ];
 ---
 
-<BaseLayout title={`${area.name}: learning path`} description={`${area.summary} Guides ordered from beginner to advanced.`} jsonLd={jsonLd} toc={toc}>
+<BaseLayout title={`${area.name}: explore guides`} description={`${area.summary} Browse guides by topic and stated level.`} jsonLd={jsonLd} toc={toc}>
   <article class="w-full min-w-0 max-w-4xl space-y-8" data-path data-ids={JSON.stringify(ids)}>
     <header class="space-y-3">
-      <nav aria-label="Breadcrumb" class="text-sm text-muted-foreground"><a href="/blog/" class="underline underline-offset-4 hover:text-primary">All guide areas</a></nav>
+      <nav aria-label="Breadcrumb" class="text-sm text-muted-foreground"><a href="/guides/" class="underline underline-offset-4 hover:text-primary">All guide areas</a></nav>
       <h1 class="text-3xl font-bold tracking-tight sm:text-4xl">{area.name}</h1>
       <p class="text-lg text-muted-foreground">{area.summary}</p>
       <p class="text-sm text-muted-foreground">Hubs: {hubs.map((h, i) => <><a href={hubHref(h.slug)} class="text-foreground underline underline-offset-4 hover:text-primary">{h.name}</a>{i < hubs.length - 1 ? ', ' : ''}</>)}</p>
-      {area.ymyl && <Badge variant="outline">Sources checked</Badge>}
       <div class="space-y-2 border-t pt-4">
         <p id="path-progress" role="status" class="font-medium">{ids.length} guides. Your progress is saved in this browser.</p>
         <progress id="path-bar" max={ids.length} value="0" class="h-2 w-full max-w-md"></progress>
@@ -43,16 +41,16 @@ const jsonLd = [
     {LEVELS.filter((l) => path[l].length > 0).map((level) => (
       <section aria-labelledby={level} class="space-y-3">
         <h2 id={level} class="scroll-mt-4 text-xl font-semibold">{LEVEL_LABEL[level]} <span class="text-sm font-normal text-muted-foreground">({path[level].length})</span></h2>
-        <ol class="border-t">
+        <ul class="border-t">
           {path[level].map((g) => (
             <li class="flex flex-wrap items-baseline gap-x-3 gap-y-1 border-b py-3" data-guide={g.id}>
               <span class="read-mark w-5 shrink-0 text-center text-muted-foreground" aria-hidden="true"></span>
-              <a href={postHref(g.hub, g.slug)} class="min-w-0 font-medium underline underline-offset-4 hover:text-primary">{g.title}</a>
+              <a href={postHref(g.hub, g.slug, g.canonicalPath)} class="min-w-0 font-medium underline underline-offset-4 hover:text-primary">{g.title}</a>
               <span class="text-sm text-muted-foreground">{sizeTier(g.minutes)}, {g.minutes} min</span>
               <a href={studyHref(g.hub, g.slug)} class="text-sm underline underline-offset-4 hover:text-primary">Study and quiz</a>
             </li>
           ))}
-        </ol>
+        </ul>
       </section>
     ))}
   </article>
@@ -77,7 +75,14 @@ const jsonLd = [
     const up = nextUp(store, ids);
     const link = up ? root.querySelector<HTMLElement>(`[data-guide="${up}"] a`) : null;
     const next = document.getElementById('path-next');
-    if (next && link) next.innerHTML = `Next up: <a class="font-medium underline underline-offset-4" href="${(link as HTMLAnchorElement).getAttribute('href')}">${link.textContent}</a>`;
-    else if (next) next.textContent = 'You have read every guide in this area.';
+    if (next && link) {
+      const suggestion = document.createElement('a');
+      suggestion.className = 'font-medium underline underline-offset-4';
+      suggestion.href = (link as HTMLAnchorElement).href;
+      suggestion.textContent = link.textContent;
+      next.append('One unread guide you might explore: ', suggestion);
+    } else if (next && ids.length > 0) {
+      next.textContent = 'You have read every guide in this area.';
+    }
   }
 </script>

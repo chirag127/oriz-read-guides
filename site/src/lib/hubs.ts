@@ -133,18 +133,26 @@ export function isHubSlug(value: string): boolean {
   return HUB_SET.has(value);
 }
 
-/** Repository and folder name of a hub: `oriz-blog-<slug>`. */
-export function hubRepo(slug: string): string {
-  return `oriz-blog-${slug}`;
-}
-
 export function hubHref(slug: string): string {
   return `/blog/${slug}/`;
 }
 
-/** Post URL inside a hub Worker (the hub is served with basePath /blog/<hub>). */
-export function postHref(hub: string, slug: string): string {
-  return `/blog/${hub}/${slug}/`;
+/** Canonical route derived from the post's taxonomy, not its slug. */
+export function canonicalPostPath(hub: string, slug: string, category: string, subcategory: string): string {
+  return hub === 'invest' && category === 'gold-and-alternatives' && subcategory === 'p2p-lending'
+    ? `/guides/invest/p2p/${slug}/`
+    : `/blog/${hub}/${slug}/`;
+}
+
+/** Accept only canonical routes belonging to this post, never arbitrary URLs or suffixes. */
+export function postHref(hub: string, slug: string, canonicalPath?: string): string {
+  const legacy = `/blog/${hub}/${slug}/`;
+  if (canonicalPath === undefined) return legacy;
+  if (!isHubSlug(hub) || !SLUG_PATTERN.test(slug) ||
+      (canonicalPath !== legacy && !(hub === 'invest' && canonicalPath === `/guides/invest/p2p/${slug}/`))) {
+    throw new Error(`Invalid canonical path for ${hub}/${slug}`);
+  }
+  return canonicalPath;
 }
 
 export function absoluteUrl(path: string): string {

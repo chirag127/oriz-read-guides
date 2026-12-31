@@ -3,7 +3,7 @@ type: Reference
 title: "Pillar plan"
 description: "Pillar and supporting post targets per category, with the counts each hub has today."
 tags: [blog, pillars, content-plan]
-generated: { by: "omp/gemini-4-carbon", at: "2026-12-22T20:00:00Z" }
+generated: { by: "omp/sap-aic/gpt-6.1-terra", at: "2026-12-31T07:24:01Z" }
 sources:
   - id: r20
     resource: "Historical repository source oriz-research/2026-12-10/ws-93-decisions-round20.md"
@@ -11,23 +11,27 @@ sources:
   - id: r21
     resource: "Historical repository source oriz-research/2026-12-10/ws-93-decisions-round21.md"
     title: Grill round 21, Blog section
+  - id: reading-contract
+    resource: "Owner-requested reading integration guidance on December 31 2026"
+    title: Independent articles and optional authored series
 ---
 
 # Pillar plan
 
-## Targets[^r20]
+## Historical planning targets[^r20]
+
+The following were planning targets, not evidence of current publication or deployment. A guide is a durable explanation that may be revised; a blog is a dated post. Articles stand alone, and a series is optional and explicitly authored rather than inferred from a pillar/supporting relationship.[^reading-contract]
 
 - One pillar guide per big topic: 4,000 to 10,000 words (up to 20,000 only where readers need a full reference).
 - Supporting posts: 1,200 to 3,000 words, each answering one specific search.
-- Each pillar links to all its supporting posts. Each supporting post links back to its pillar.
+- The historical plan called for links between a pillar and its supporting posts; those links do not create a mandatory reading sequence.
 - About 1 to 3 pillars and 10 to 40 supporting posts per category, so about 2,000 to 3,000 posts per hub over
   time. That fits one Worker's 20,000-file limit (CI fails above 19,000).
 - All 16 hubs publish from day one, about 25 posts a week in total[^r21].
 
-## Counts today
+## Historical counts
 
-From `data/blog-feed.json` (posts in the live sitemaps, 2026-12-11). `type: pillar` in frontmatter marks a
-pillar. Rows with 0 pillars are the next pillars to write.
+The original note recorded these counts from the then-current `data/blog-feed.json` and live sitemaps on 2026-12-11. They are a historical snapshot, not current counts or a claim that any planned migration has deployed. `type: pillar` marked a pillar; zero-pillar rows were identified as candidates for future writing.
 
 | Hub | Category | Pillars | Supporting |
 | --- | --- | --- | --- |
@@ -159,3 +163,4 @@ pillar. Rows with 0 pillars are the next pillars to write.
 
 [^r20]: Grill round 20, section D.
 [^r21]: Grill round 21, Blog section.
+[^reading-contract]: Owner-requested reading integration guidance, December 31, 2026.

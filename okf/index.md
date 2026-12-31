@@ -7,7 +7,7 @@ license: "MIT"
 
 # Oriz guides umbrella knowledge
 
-* [serving.md](serving.md) - How /blog/, /blog/rss.xml, the post snapshot and the old-URL redirect list are built and served without a new Worker or route.
+* [serving.md](serving.md) - How /guides/, /guides/rss.xml, /blog/, /blog/rss.xml, the guide snapshots and the old-URL redirect list are built and served.
 * [blog-rules.md](blog-rules.md) - Rules every post in the 16 hubs follows - frontmatter, links, YMYL sourcing, hub boundaries and old-content migration.
 * [taxonomy.md](taxonomy.md) - The 16 blog hubs, their categories and subcategories as each hub's lib/taxonomy.ts defines them.
 * [pillar-plan.md](pillar-plan.md) - Pillar and supporting post targets per category, with the counts each hub has today.
@@ -16,9 +16,9 @@ license: "MIT"
 
 - `.gitmodules` records ten area repositories under `subs/oriz-read-guides-*`. Some areas contain several blog site packages under `site/<hub>/`; a checkout count is not a deployed hub count.
   Each area owns its `okf/`, build, content, and deploy configuration.
-- `site/`: the `/blog/` index page, `/blog/rss.xml`, and the `/notes/` blog with `/notes/rss.xml` (Astro 7 static build, no base; assets in `/guides/_astro/`). Notes live in `site/content/notes/*.md` (frontmatter: title, description, kind essay|take|note, published, optional updated, tags, draft).
-- `scripts/`: feed snapshot, redirect list builder, cross-hub checks, migration report, new-hub template.
-- `data/blog-feed.json`: committed post snapshot. `vendor/`: `@chirag127/*` kit tarballs.
+- `site/`: `/guides/` discovery, `/guides/study/`, `/guides/progress/`, and `/guides/rss.xml`; `/blog/` dated notes and `/blog/rss.xml` (Astro 7 static build, no base; assets in `/guides/_astro/`). Canonical notes live in `site/src/content/notes/*.md` (frontmatter: title, description, kind essay|take|note, published, optional updated, tags, draft).
+- `site/scripts/`: guide and feed snapshot builders, redirect list builder, cross-hub checks, migration report, new-hub template.
+- `site/data/guides.json` and `site/data/blog-feed.json`: committed guide snapshots. `site/vendor/`: `@chirag127/*` kit tarballs. These local outputs are not proof of publication; offline snapshot CI checks canonical Markdown and fails when required source roots are missing.
 - This repo is `subs/oriz-read-guides` in [oriz-read](../../../okf/index.md), within [oriz-site](../../../../../okf/index.md).
 - Commands run in `site/`: `pnpm install`, `pnpm build`, `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm feed`, `pnpm guides`, `pnpm check:hubs`, `pnpm redirects`, and `pnpm preview`.
 

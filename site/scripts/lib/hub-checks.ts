@@ -1,7 +1,9 @@
 // Cross-hub checks: frontmatter, taxonomy placement, duplicate slugs, links between hubs and ToolLink targets.
 // Pure functions over data the caller reads (scripts/check-hubs.ts), so tests need no hub checkouts.
+import { posix } from 'node:path';
 import { HUB_SLUGS, isHubSlug, SLUG_PATTERN } from '../../src/lib/hubs.ts';
 import { type PostFile, type Taxonomy, text } from './hub-files.ts';
+import { proseLines } from '../md/oriz-md.mjs';
 
 export interface Problem {
   readonly hub: string;
@@ -73,7 +75,7 @@ export function checkFrontmatter(post: PostFile, taxonomy: Taxonomy | null): Pro
       }
     }
   }
-  const expected = `${category}/${subcategory}/${slug}.mdx`;
+  const expected = `${category}/${subcategory}/${slug}.md`;
   if (slug && category && subcategory && post.rel !== expected) {
     add('placement', `file should be content/${expected}`);
   }
@@ -132,6 +134,22 @@ export function internalLinks(body: string): string[] {
   for (const m of body.matchAll(/href=["'](\/[^"']*)["']/g)) links.push(m[1] ?? '');
   for (const m of body.matchAll(/\]\(https:\/\/oriz\.in(\/[^)\s]*)\)/g)) links.push(m[1] ?? '');
   return links.filter(Boolean);
+}
+
+/** Resolve local Markdown links relative to the source article, including links with fragments. */
+export function checkRelativeLinks(post: PostFile, files: ReadonlySet<string>): Problem[] {
+  const problems: Problem[] = [];
+  const pattern = /\]\((?![a-z][a-z0-9+.-]*:|\/|#)([^)\s]+?\.md)(?:[?#][^)\s]*)?\)/gi;
+  for (const line of proseLines(post.body)) {
+    for (const match of line.matchAll(pattern)) {
+      const href = match[1] ?? '';
+      const target = posix.normalize(posix.join(posix.dirname(post.rel), href));
+      if (!files.has(target)) {
+        problems.push({ hub: post.hub, file: post.rel, rule: 'link', message: `${href}: no Markdown article at ${target}` });
+      }
+    }
+  }
+  return problems;
 }
 
 export type LinkVerdict = { readonly ok: true } | { readonly ok: false; readonly reason: string };

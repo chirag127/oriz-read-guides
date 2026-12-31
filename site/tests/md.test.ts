@@ -1,7 +1,7 @@
 // Guides are stored as GitHub Markdown. scripts/md/to-markdown.ts turns the old MDX into Markdown and
 // scripts/md/oriz-md.mjs turns the Markdown back into the MDX the hub sites render. Both must round-trip.
 import { execSync } from 'node:child_process';
-import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -187,6 +187,15 @@ describe('idempotence and line endings', () => {
   });
 });
 
+describe('hub converter copies', () => {
+  for (const hub of ['invest', 'tech']) {
+    const copy = new URL(`../../subs/oriz-read-guides-${hub}/scripts/oriz-md.mjs`, import.meta.url);
+    it.skipIf(!existsSync(copy))(`matches the canonical converter in the ${hub} checkout`, () => {
+      expect(readFileSync(copy)).toEqual(readFileSync(new URL('../scripts/md/oriz-md.mjs', import.meta.url)));
+    });
+  }
+});
+
 describe('READMEs and check', () => {
   let dir = '';
   afterEach(() => {
@@ -208,6 +217,9 @@ describe('READMEs and check', () => {
     }
     writeReadmes(dir);
     const hub = readFileSync(join(dir, 'README.md'), 'utf8');
+    expect(hub).not.toContain('dated official sources');
+    expect(hub).toContain('node scripts/oriz-md.mjs mdx site/tax');
+    expect(hub).toContain('node scripts/oriz-md.mjs mdx "site/topic with spaces"');
     const commands = [...hub.matchAll(/`(node scripts\/oriz-md\.mjs mdx[^`]*)`/g)].map((match) => match[1]!);
     for (const command of commands) {
       execSync(command, { cwd: dir, encoding: 'utf8', timeout: 5_000 });
