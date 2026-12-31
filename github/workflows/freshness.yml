@@ -1,0 +1,40 @@
+name: markdown-freshness
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: freshness-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  freshness:
+    name: offline snapshot freshness
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      # Required source checkouts for snapshot regeneration.
+      # This verifies committed snapshots in CI; it never publishes or deploys.
+      - uses: actions/checkout@v7
+        with:
+          submodules: recursive
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Regenerate snapshots in offline mode and compare
+        env:
+          CI: 'true'
+          FRESHNESS_OFFLINE: '1'
+        run: node site/scripts/check-freshness.mjs
