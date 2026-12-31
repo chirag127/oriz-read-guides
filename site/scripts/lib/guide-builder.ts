@@ -1,113 +1,201 @@
-// Builds the study data of one guide (summary, checklist, level, area) from its MDX post.
-import { areaOfHub, levelOf } from '../../src/lib/areas.ts';
-import type { GuideRecord } from '../../src/lib/guides.ts';
-import type { PostFile } from './hub-files.ts';
-import { text } from './hub-files.ts';
+import { readFile } from "node:fs/promises";
+import { relative, sep } from "node:path";
+import matter from "gray-matter";
+import { remark } from "remark";
+import remarkGfm from "remark-gfm";
+import type { Root, Parent, Table, TableRow, TableCell, Text } from "mdast";
 
-/** Markdown to plain text: links keep their label, emphasis, code marks and HTML tags go. */
-export function stripMarkdown(value: string): string {
-  return value
-    .replace(/!\[[^\]]*\]\([^)]*\)/g, '')
-    .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
-    .replace(/<[^>]+>/g, '')
-    .replace(/[*_`]{1,3}/g, '')
-    .replace(/\s+/g, ' ')
-    .trim();
+export interface Frontmatter {
+  hub?: string;
+  slug?: string;
+  title?: string;
+  description?: string;
+  published?: string | null;
+  updated?: string | null;
+  lastChecked?: string | null;
+  checked?: string | null;
+  verified?: string | null;
+  readingProgress?: number;
+  quizProgress?: number;
+  [key: string]: unknown;
 }
 
-/** The text under a `## <heading>` line up to the next `## ` heading, or null. `pattern` matches the heading. */
-export function section(body: string, pattern: RegExp): string | null {
-  const lines = body.split(/\r?\n/);
-  const start = lines.findIndex((line) => /^## /.test(line) && pattern.test(line.slice(3).trim()));
-  if (start < 0) return null;
-  const rest = lines.slice(start + 1);
-  const end = rest.findIndex((line) => /^## /.test(line));
-  return (end < 0 ? rest : rest.slice(0, end)).join('\n');
+export interface ChecklistItem {
+  id: string;
+  text: string;
+  checked: boolean;
+  checkedAt: string | null;
 }
 
-/** Top-level bullet or numbered items of a block, as plain text. */
-export function listItems(block: string | null): string[] {
-  if (!block) return [];
-  const items: string[] = [];
-  for (const line of block.split(/\r?\n/)) {
-    const m = /^(?:[-*]|\d+[.)])\s+(?:\[[ xX]\]\s+)?(.+)$/.exec(line);
-    if (m) items.push(stripMarkdown(m[1] ?? ''));
-    else if (/^\s{2,}\S/.test(line) && items.length > 0 && !/^\s*(?:[-*]|\d+[.)])\s/.test(line)) {
-      items[items.length - 1] = `${items[items.length - 1]} ${stripMarkdown(line)}`;
+export interface GuideRecord {
+  hub: string;
+  slug: string;
+  url: string;
+  title: string;
+  description: string | null;
+  published: string | null;
+  updated: string | null;
+  lastChecked: string | null;
+  isChecked: boolean;
+  checklist: ChecklistItem[];
+  readingProgress: number;
+  quizProgress: number;
+}
+
+const DATE_RE = /^\\d{4}-\\d{2}-\\d{2}$/;
+
+function extractText(node: Parent): string {
+  const parts: string[] = [];
+  const walk = (n: Parent | Text | string | null): void => {
+    if (!n) return;
+    if (typeof n === "string") {
+      parts.push(n);
+      return;
     }
-  }
-  return items.filter((item) => item.length > 0);
-}
-
-export function sentences(value: string): string[] {
-  return stripMarkdown(value)
-    .split(/(?<=[.!?])\s+(?=[A-Z0-9"'(])/)
-    .map((s) => s.trim())
-    .filter(Boolean);
-}
-
-const MIN_FACT = 25;
-const MAX_FACT = 240;
-
-function usableFact(value: string): boolean {
-  return value.length >= MIN_FACT && value.length <= MAX_FACT;
-}
-
-/** Plain paragraphs of a post (no headings, tables, lists, code fences or MDX tags), for the last-resort key points. */
-export function proseOf(body: string): string {
-  let fenced = false;
-  const keep: string[] = [];
-  for (const line of body.split(/\r?\n/)) {
-    if (/^\s*```/.test(line)) {
-      fenced = !fenced;
-      continue;
+    if (n.type === "text") {
+      parts.push((n as Text).value);
+      return;
     }
-    if (fenced) continue;
-    const t = line.trim();
-    if (!t || /^(#|\||<|\/>|[-*]\s|\d+[.)]\s|>|import\s|export\s)/.test(t)) continue;
-    keep.push(t);
-  }
-  return keep.join(' ');
-}
-
-/** Key points: the "In short" bullets first, then sentences of the tldr, then of the description. */
-export function keyPoints(body: string, tldr: string, description: string): string[] {
-  const out: string[] = [];
-  const add = (value: string) => {
-    if (usableFact(value) && !out.includes(value)) out.push(value);
+    if ("children" in n && Array.isArray(n.children)) {
+      for (const child of n.children) walk(child);
+    }
   };
-  for (const item of listItems(section(body, /^(in short|key points|key takeaways|tl;dr|summary)$/i)))
-    add(item);
-  if (out.length < 5) for (const s of sentences(tldr)) add(s);
-  if (out.length < 5) for (const s of sentences(description)) add(s);
-  if (out.length < 5) for (const s of sentences(proseOf(body))) add(s);
-  return out.slice(0, 6);
+  walk(node);
+  return parts.join("").trim();
 }
 
-export function toGuide(post: PostFile, ymyl: boolean): GuideRecord {
-  const where = `${post.hub}/${post.rel}`;
-  const data = post.data;
-  if (!data) throw new Error(`${where}: missing frontmatter`);
-  const slug = text(data.slug);
-  const type = text(data.type) === 'pillar' ? 'pillar' : 'supporting';
-  const published = text(data.published);
-  const words = post.body.split(/\s+/).filter(Boolean).length;
-  const checklist = listItems(section(post.body, /checklist/i))
-    .filter((item) => item.length >= 8)
-    .slice(0, 12);
+function isCheckboxCell(text: string): boolean {
+  const t = text.toLowerCase().trim();
+  return t === "[ ]" || t === "[x]" || t === "[X]" || t === "done" || t === "true";
+}
+
+function extractDateFromCell(text: string): string | null {
+  const t = text.trim();
+  return DATE_RE.test(t) ? t : null;
+}
+
+function extractChecklistItems(tree: Root): ChecklistItem[] {
+  const items: ChecklistItem[] = [];
+  let counter = 0;
+
+  const visit = (node: Parent | null): void => {
+    if (!node) return;
+
+    if (node.type === "list") {
+      for (const child of node.children) {
+        if (child.type !== "listItem") continue;
+        const text = extractText(child);
+        if (!text) continue;
+        items.push({
+          id: `step-${++counter}`,
+          text,
+          checked: child.checked === true,
+          checkedAt: null,
+        });
+      }
+    } else if (node.type === "table") {
+      const rows = node.children.filter((r): r is TableRow => r.type === "tableRow");
+      if (rows.length < 2) return;
+
+      const looksLikeChecklist = rows.slice(1).some((row) => {
+        const first = row.children[0];
+        if (!first || first.type !== "tableCell") return false;
+        return isCheckboxCell(extractText(first));
+      });
+
+      if (!looksLikeChecklist) return;
+
+      for (let i = 1; i < rows.length; i++) {
+        const row = rows[i];
+        const cells = row.children.filter((c): c is TableCell => c.type === "tableCell");
+        if (cells.length === 0) continue;
+
+        const firstText = extractText(cells[0]).trim();
+        const checked = isCheckboxCell(firstText);
+
+        const textCells = cells
+          .slice(1)
+          .map((c) => extractText(c).trim())
+          .filter(Boolean);
+        let text = textCells.join(" | ");
+        if (!text) text = firstText;
+        if (!text) continue;
+
+        let checkedAt: string | null = null;
+        const lastCell = cells[cells.length - 1];
+        if (lastCell) {
+          checkedAt = extractDateFromCell(extractText(lastCell));
+        }
+
+        items.push({
+          id: `step-${++counter}`,
+          text,
+          checked,
+          checkedAt,
+        });
+      }
+    }
+
+    if ("children" in node && Array.isArray(node.children)) {
+      for (const child of node.children) visit(child);
+    }
+  };
+
+  visit(tree);
+  return items;
+}
+
+function resolveCheckedDate(fm: Frontmatter): string | null {
+  const candidates = [fm.lastChecked, fm.checked, fm.verified];
+  for (const value of candidates) {
+    if (typeof value === "string" && value.length > 0) return value;
+  }
+  return null;
+}
+
+export function parseGuideContent(
+  content: string,
+  options: { hub: string; slug: string; url?: string }
+): GuideRecord {
+  const { data, content: body } = matter<Frontmatter>(content);
+  const tree = remark().use(remarkGfm).parse(body as string);
+  const checklist = extractChecklistItems(tree);
+
+  const hub = (data.hub || options.hub).toString();
+  const slug = (data.slug || options.slug).toString();
+  const url = options.url ?? `/guides/${hub}/${slug}`;
+  const title = (data.title || "").toString();
+  const description = data.description ?? null;
+  const published = data.published ?? null;
+  const updated = data.updated ?? null;
+
+  const lastChecked = resolveCheckedDate(data);
+  const isChecked = lastChecked !== null;
+
+  const readingProgress = typeof data.readingProgress === "number" ? data.readingProgress : 0;
+  const quizProgress = typeof data.quizProgress === "number" ? data.quizProgress : 0;
+
   return {
-    id: `${post.hub}/${slug}`,
-    hub: post.hub,
+    hub,
     slug,
-    title: text(data.title),
-    area: areaOfHub(post.hub).slug,
-    level: levelOf({ slug, type }),
-    category: text(data.category),
-    type,
-    summary: keyPoints(post.body, text(data.tldr), text(data.description)),
+    url,
+    title,
+    description,
+    published,
+    updated,
+    lastChecked,
+    isChecked,
     checklist,
-    minutes: Math.max(1, Math.round(words / 220)),
-    lastChecked: text(data.lastChecked) || text(data.updated) || published,
-    ymyl,
+    readingProgress,
+    quizProgress,
   };
+}
+
+export async function buildGuide(filePath: string, root: string): Promise<GuideRecord> {
+  const content = await readFile(filePath, "utf8");
+  const relativePath = relative(root, filePath);
+  const parts = relativePath.split(sep);
+  const slug = parts[parts.length - 1].replace(/\\.(md|mdx)$/, "");
+  const hub = parts.length > 1 ? parts[parts.length - 2] : "";
+  return parseGuideContent(content, { hub, slug });
 }

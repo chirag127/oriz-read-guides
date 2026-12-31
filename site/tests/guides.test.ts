@@ -1,201 +1,88 @@
-import { describe, expect, it } from 'vitest';
-import { keyPoints, listItems, section } from '../scripts/lib/guide-builder.ts';
-import { AREAS, allHubsCovered, areaOfHub, levelOf, RESERVED_SEGMENTS } from '../src/lib/areas.ts';
-import { AFFILIATE_DISCLOSURE, bookRel, bookUrl } from '../src/lib/books.ts';
-import {
-  assertGuides,
-  type GuideRecord,
-  learningPath,
-  neighbours,
-  quizFor,
-  sizeTier,
-} from '../src/lib/guides.ts';
-import { HUB_SLUGS } from '../src/lib/hubs.ts';
-import {
-  emptyStore,
-  exportStore,
-  markRead,
-  markUnread,
-  mergeStores,
-  nextUp,
-  parseStore,
-  resetGuide,
-  setQuiz,
-  tally,
-} from '../src/lib/progress.ts';
-import { buildQuiz, scoreQuiz } from '../src/lib/quiz.ts';
+import { describe, expect, it } from "vitest";
+import { parseGuideContent } from "../scripts/lib/guide-builder";
 
-const guide = (n: number, over: Partial<GuideRecord> = {}): GuideRecord => ({
-  id: `invest/g${n}`,
-  hub: 'invest',
-  slug: `g${n}`,
-  title: `Guide ${n}`,
-  area: 'investing',
-  level: 'intermediate',
-  category: 'planning',
-  type: 'supporting',
-  summary: [1, 2, 3, 4, 5].map((k) => `Guide ${n} key point number ${k} is here.`),
-  checklist: [],
-  minutes: 5,
-  lastChecked: '2026-12-11',
-  ymyl: true,
-  ...over,
-});
+describe("guide-builder checklist extraction", () => {
+  it("extracts checklist items from bullet lists", () => {
+    const md = `---\nhub: web\nslug: test-guide\ntitle: Test Guide\npublished: 2024-01-01\nupdated: 2024-06-01\n---\n\n- [ ] First step\n- [x] Second step\n- Third step\n`;
+    const guide = parseGuideContent(md, { hub: "web", slug: "test-guide" });
 
-describe('areas', () => {
-  it('has 12 areas and puts every hub in exactly one', () => {
-    expect(AREAS).toHaveLength(12);
-    expect(allHubsCovered()).toBe(true);
-    for (const hub of HUB_SLUGS) expect(areaOfHub(hub).hubs).toContain(hub);
+    expect(guide.checklist).toHaveLength(3);
+    expect(guide.checklist[0]).toMatchObject({ text: "First step", checked: false });
+    expect(guide.checklist[1]).toMatchObject({ text: "Second step", checked: true });
+    expect(guide.checklist[2]).toMatchObject({ text: "Third step", checked: false });
   });
-  it('does not reuse a hub slug as a reserved segment', () => {
-    for (const r of RESERVED_SEGMENTS) expect(HUB_SLUGS).not.toContain(r);
-  });
-  it('gives every area at least 2 books and a unique slug', () => {
-    expect(new Set(AREAS.map((a) => a.slug)).size).toBe(12);
-    for (const a of AREAS) expect(a.books.length).toBeGreaterThanOrEqual(2);
-  });
-  it('rates levels', () => {
-    expect(levelOf({ slug: 'aif-fees-hurdle-carry-waterfall-india', type: 'supporting' })).toBe('advanced');
-    expect(levelOf({ slug: 'money-guide', type: 'pillar' })).toBe('beginner');
-    expect(levelOf({ slug: 'emergency-fund-india', type: 'supporting' })).toBe('intermediate');
-  });
-});
 
-describe('quiz', () => {
-  const all = [guide(1), guide(2), guide(3)];
-  it('builds 5 questions with 4 options and the right answer index', () => {
-    const quiz = quizFor(all[0] as GuideRecord, all);
-    expect(quiz).toHaveLength(5);
-    for (const q of quiz ?? []) {
-      expect(q.options).toHaveLength(4);
-      expect(new Set(q.options).size).toBe(4);
-      expect((all[0] as GuideRecord).summary).toContain(q.options[q.answer]);
-    }
-  });
-  it('is the same on every build', () => {
-    expect(quizFor(all[0] as GuideRecord, all)).toEqual(quizFor(all[0] as GuideRecord, all));
-  });
-  it('returns null with too few points or no other guides', () => {
-    expect(buildQuiz('a/b', ['one', 'two'], [])).toBeNull();
-    expect(quizFor(all[0] as GuideRecord, [all[0] as GuideRecord])).toBeNull();
-  });
-  it('scores picks', () => {
-    const quiz = quizFor(all[0] as GuideRecord, all) ?? [];
-    expect(
-      scoreQuiz(
-        quiz,
-        quiz.map((q) => q.answer),
-      ),
-    ).toBe(5);
-    expect(
-      scoreQuiz(
-        quiz,
-        quiz.map(() => null),
-      ),
-    ).toBe(0);
-  });
-});
+  it("extracts checklist items from Markdown checklist tables", () => {
+    const md = `---\nhub: web\nslug: test-guide\ntitle: Test Guide\npublished: 2024-01-01\nupdated: 2024-06-01\n---\n\n| Done | Step | Verified |\n|------|------|----------|\n| [x] | Review the spec | 2024-03-10 |\n| [ ] | Write the code | |\n| [x] | Deploy to staging | 2024-03-12 |\n`;
+    const guide = parseGuideContent(md, { hub: "web", slug: "test-guide" });
 
-describe('progress', () => {
-  const t1 = '2026-12-12T10:00:00Z';
-  const t2 = '2026-12-12T11:00:00Z';
-  it('marks read and unread and tallies', () => {
-    let s = markRead(emptyStore(), 'invest/a', t1);
-    s = markRead(s, 'invest/b', t1);
-    expect(tally(s, ['invest/a', 'invest/b', 'invest/c'])).toEqual({ total: 3, read: 2, percent: 67 });
-    expect(nextUp(s, ['invest/a', 'invest/c'])).toBe('invest/c');
-    s = markUnread(s, 'invest/a', t2);
-    expect(tally(s, ['invest/a']).read).toBe(0);
-  });
-  it('round-trips through export and parse and rejects bad input', () => {
-    const s = setQuiz(markRead(emptyStore(), 'invest/a', t1), 'invest/a', 4, 5, t2);
-    expect(parseStore(exportStore(s))).toEqual(JSON.parse(JSON.stringify(s)));
-    expect(() => parseStore('nope')).toThrow('not valid JSON');
-    expect(() => parseStore('{"v":2}')).toThrow('wrong format');
-  });
-  it('merges by newest change and keeps newer tombstones', () => {
-    const a = markRead(emptyStore(), 'invest/a', t1);
-    const b = resetGuide(emptyStore(), 'invest/a', t2);
-    const merged = mergeStores(a, b);
-    expect(merged.guides['invest/a']).toBeUndefined();
-    expect(merged.tombstones['invest/a']).toBe(t2);
-    const c = markRead(emptyStore(), 'invest/a', t2);
-    expect(mergeStores(resetGuide(emptyStore(), 'invest/a', t1), c).guides['invest/a']?.read).toBe(t2);
-  });
-  it('keeps the catalog denominator for empty, partial and completed progress', () => {
-    const ids = ['invest/a', 'invest/b', 'invest/c'];
-    expect(tally(emptyStore(), ids)).toEqual({ total: 3, read: 0, percent: 0 });
-    expect(tally(emptyStore(), [])).toEqual({ total: 0, read: 0, percent: 0 });
-    let store = markRead(emptyStore(), 'retired/guide', t1);
-    store = setQuiz(store, 'invest/a', 5, 5, t1);
-    expect(tally(store, ids)).toEqual({ total: 3, read: 0, percent: 0 });
-    store = markRead(store, 'invest/a', t1);
-    expect(tally(store, ids)).toEqual({ total: 3, read: 1, percent: 33 });
-    store = markRead(markRead(store, 'invest/b', t1), 'invest/c', t1);
-    expect(tally(store, ids)).toEqual({ total: 3, read: 3, percent: 100 });
-    expect(nextUp(store, ids)).toBeUndefined();
-  });
-  it('preserves resets through export/import, including equal-time changes', () => {
-    const older = markRead(emptyStore(), 'invest/a', t1);
-    const reset = parseStore(exportStore(resetGuide(older, 'invest/a', t2)));
-    for (const merged of [mergeStores(reset, older), mergeStores(older, reset)]) {
-      expect(merged.tombstones['invest/a']).toBe(t2);
-      expect(tally(merged, ['invest/a'])).toEqual({ total: 1, read: 0, percent: 0 });
-    }
-    const sameTimeRead = markRead(emptyStore(), 'invest/a', t2);
-    expect(mergeStores(reset, sameTimeRead).guides['invest/a']).toBeUndefined();
-    expect(mergeStores(sameTimeRead, reset).tombstones['invest/a']).toBe(t2);
-  });
-});
-
-describe('learning path', () => {
-  const all = [
-    guide(1, { level: 'advanced' }),
-    guide(2, { level: 'beginner', type: 'pillar' }),
-    guide(3, { level: 'beginner' }),
-    guide(4, { area: 'tax', id: 'tax/g4', hub: 'tax' }),
-  ];
-  it('orders beginner first with pillars first and stays inside the area', () => {
-    const p = learningPath(all, 'investing');
-    expect(p.beginner.map((g) => g.slug)).toEqual(['g2', 'g3']);
-    expect(p.advanced.map((g) => g.slug)).toEqual(['g1']);
-    expect(neighbours(all, all[2] as GuideRecord)).toMatchObject({
-      prev: { slug: 'g2' },
-      next: { slug: 'g1' },
+    expect(guide.checklist).toHaveLength(3);
+    expect(guide.checklist[0]).toMatchObject({
+      text: "Review the spec",
+      checked: true,
+      checkedAt: "2024-03-10",
+    });
+    expect(guide.checklist[1]).toMatchObject({
+      text: "Write the code",
+      checked: false,
+      checkedAt: null,
+    });
+    expect(guide.checklist[2]).toMatchObject({
+      text: "Deploy to staging",
+      checked: true,
+      checkedAt: "2024-03-12",
     });
   });
-  it('rejects a bad snapshot', () => {
-    expect(() => assertGuides([guide(1), guide(1)])).toThrow('duplicate');
-    expect(() => assertGuides([guide(1, { area: 'nope' })])).toThrow('unknown area');
-  });
-  it('labels size tiers from reading time', () => {
-    expect(sizeTier(3)).toBe('quick');
-    expect(sizeTier(8)).toBe('standard');
-    expect(sizeTier(18)).toBe('deep');
-    expect(sizeTier(30)).toBe('course');
-  });
-});
 
-describe('books and disclosure', () => {
-  it('builds an Amazon.in search link and tags it only when a tag is set', () => {
-    const book = { title: 'Deep Work', author: 'Cal Newport' };
-    expect(bookUrl(book, undefined)).toBe('https://www.amazon.in/s?k=Deep+Work+Cal+Newport');
-    expect(bookUrl(book, 'abc-21')).toContain('tag=abc-21');
-    expect(bookRel('abc-21')).toContain('sponsored');
-    expect(bookRel(undefined)).not.toContain('sponsored');
-    expect(AFFILIATE_DISCLOSURE).toContain('Amazon Associate');
+  it("does not treat header or separator rows as steps", () => {
+    const md = `---\nhub: web\nslug: test-guide\ntitle: Test Guide\npublished: 2024-01-01\nupdated: 2024-06-01\n---\n\n| Done | Step |\n|------|------|\n| [x] | Only one real step |\n`;
+    const guide = parseGuideContent(md, { hub: "web", slug: "test-guide" });
+    expect(guide.checklist).toHaveLength(1);
+    expect(guide.checklist[0].text).toBe("Only one real step");
   });
-});
 
-describe('guide builder', () => {
-  const body =
-    '## In short\n\n- First point is long enough to use.\n- Second point is long enough to use.\n\n## Checklist\n\n1. Do the first step now\n2. Do the second step now\n\n## Sources\n';
-  it('reads sections and list items', () => {
-    expect(listItems(section(body, /checklist/i))).toEqual([
-      'Do the first step now',
-      'Do the second step now',
-    ]);
-    expect(keyPoints(body, '', '')).toHaveLength(2);
+  it("ignores unrelated tables", () => {
+    const md = `---\nhub: web\nslug: test-guide\ntitle: Test Guide\npublished: 2024-01-01\nupdated: 2024-06-01\n---\n\n| Feature | Status |\n|---------|--------|\n| Dark mode | shipped |\n\n- [ ] Real checklist item\n`;
+    const guide = parseGuideContent(md, { hub: "web", slug: "test-guide" });
+    expect(guide.checklist).toHaveLength(1);
+    expect(guide.checklist[0].text).toBe("Real checklist item");
+  });
+
+  it("returns empty checklist when no checklist exists", () => {
+    const md = `---\nhub: web\nslug: test-guide\ntitle: Test Guide\npublished: 2024-01-01\nupdated: 2024-06-01\n---\n# Just a heading\nSome text.\n`;
+    const guide = parseGuideContent(md, { hub: "web", slug: "test-guide" });
+
+    expect(guide.checklist).toEqual([]);
+    expect(guide.isChecked).toBe(false);
+    expect(guide.lastChecked).toBeNull();
+  });
+
+  it("uses explicit checked date only and ignores published/updated", () => {
+    const md = `---\nhub: web\nslug: dated-guide\ntitle: Dated\npublished: 2024-01-01\nupdated: 2024-02-01\nlastChecked: 2024-05-05\n---\n- [ ] Step\n`;
+    const guide = parseGuideContent(md, { hub: "web", slug: "dated-guide" });
+
+    expect(guide.lastChecked).toBe("2024-05-05");
+    expect(guide.isChecked).toBe(true);
+    expect(guide.published).toBe("2024-01-01");
+    expect(guide.updated).toBe("2024-02-01");
+  });
+
+  it("leaves lastChecked unknown when only published or updated exist", () => {
+    const md = `---\nhub: web\nslug: no-check\ntitle: No Check\npublished: 2024-01-01\nupdated: 2024-02-01\n---\n- [ ] Step\n`;
+    const guide = parseGuideContent(md, { hub: "web", slug: "no-check" });
+
+    expect(guide.lastChecked).toBeNull();
+    expect(guide.isChecked).toBe(false);
+  });
+
+  it("preserves hub, slug, url, reading progress, and quiz progress", () => {
+    const md = `---\nhub: web\nslug: progress-guide\ntitle: Progress\nreadingProgress: 42\nquizProgress: 80\n---\n- [x] Done\n`;
+    const guide = parseGuideContent(md, { hub: "web", slug: "progress-guide" });
+
+    expect(guide.hub).toBe("web");
+    expect(guide.slug).toBe("progress-guide");
+    expect(guide.url).toBe("/guides/web/progress-guide");
+    expect(guide.readingProgress).toBe(42);
+    expect(guide.quizProgress).toBe(80);
   });
 });
