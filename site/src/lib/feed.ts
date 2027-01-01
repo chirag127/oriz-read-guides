@@ -1,4 +1,4 @@
-// Combined post list of the 16 hubs: the /blog/ index page counts and the RSS 2.0 feed at /blog/rss.xml.
+// Combined guide list of the 16 hubs and the RSS 2.0 feed at /guides/rss.xml.
 // Pure functions only. scripts/build-feed.ts writes the snapshot (data/blog-feed.json), site/lib/snapshot.ts reads it.
 import { absoluteUrl, HUBS, postHref, SLUG_PATTERN } from './hubs.ts';
 
@@ -10,6 +10,7 @@ export interface FeedItem {
   readonly title: string;
   readonly description: string;
   readonly category: string;
+  readonly canonicalPath?: string;
   readonly type: PostType;
   /** YYYY-MM-DD */
   readonly published: string;
@@ -17,7 +18,7 @@ export interface FeedItem {
   readonly updated: string;
 }
 
-export const FEED_PATH = '/blog/rss.xml';
+export const FEED_PATH = '/guides/rss.xml';
 export const FEED_LIMIT = 100;
 export const FEED_TITLE = 'Oriz guides: all 16 hubs';
 
@@ -90,6 +91,12 @@ export function assertFeedItems(raw: unknown): FeedItem[] {
     if (!HUB_ORDER.has(entry.hub ?? '')) throw new Error(`${where}: unknown hub`);
     if (!SLUG_PATTERN.test(entry.slug ?? '')) throw new Error(`${where}: bad slug`);
     if (!SLUG_PATTERN.test(entry.category ?? '')) throw new Error(`${where}: bad category`);
+    if (entry.canonicalPath !== undefined) {
+      postHref(entry.hub!, entry.slug!, entry.canonicalPath);
+      if (entry.canonicalPath.startsWith('/guides/') && entry.category !== 'gold-and-alternatives') {
+        throw new Error(`${where}: bad canonical path`);
+      }
+    }
     if (entry.type !== 'pillar' && entry.type !== 'supporting') throw new Error(`${where}: bad type`);
     if (!entry.title?.trim()) throw new Error(`${where}: missing title`);
     if (typeof entry.description !== 'string') throw new Error(`${where}: missing description`);
@@ -139,7 +146,7 @@ export function buildRssXml(items: readonly FeedItem[]): string {
   }, null);
   const body = list
     .map((item) => {
-      const url = absoluteUrl(postHref(item.hub, item.slug));
+      const url = absoluteUrl(postHref(item.hub, item.slug, item.canonicalPath));
       return [
         '<item>',
         `<title>${escapeXml(item.title)}</title>`,
@@ -156,9 +163,9 @@ export function buildRssXml(items: readonly FeedItem[]): string {
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
 <channel>
 <title>${escapeXml(FEED_TITLE)}</title>
-<link>${absoluteUrl('/blog/')}</link>
+<link>${absoluteUrl('/guides/')}</link>
 <atom:link href="${absoluteUrl(FEED_PATH)}" rel="self" type="application/rss+xml"/>
-<description>${escapeXml(`The ${FEED_LIMIT} newest India-first guides from all 16 Oriz blog hubs.`)}</description>
+<description>${escapeXml(`India-first guides from across Oriz, with up to ${FEED_LIMIT} recent additions.`)}</description>
 <language>en-IN</language>
 ${newest ? `<lastBuildDate>${rfc822(newest)}</lastBuildDate>\n` : ''}${body}
 </channel>

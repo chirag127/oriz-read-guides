@@ -20,4 +20,4 @@ That leaves no room for the thoughts that do not fit. A passing idea about a too
 
 Notes are opinions. They are not financial, tax or legal advice. If a topic needs sources and a review, it belongs in a guide instead.
 
-Notes also never join a learning path. You can read them in any order, or skip them.
+Each essay or note stands on its own. Some may belong to an explicitly authored series with an optional reading order; you can still read any article directly or skip a part.

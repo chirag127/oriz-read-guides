@@ -1,4 +1,4 @@
-// Rebuilds the Cloudflare Bulk Redirect list `oriz_blog_migration` from hubs/*/migration.json.
+// Rebuilds the Cloudflare Bulk Redirect list `oriz_blog_migration` from the guide site migration lists.
 // Usage: node scripts/build-redirects.ts [--apply] [--skip-targets]
 //   default        dry run: reads the live list, prints the diff, checks every target answers 200, uploads nothing
 //   --apply        also replaces the list items (only when there are no unresolved conflicts and no failed targets)
@@ -9,7 +9,8 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { HUBS } from '../src/lib/hubs.ts';
 import { CloudflareLists } from './lib/cloudflare.ts';
-import { readMigration } from './lib/hub-files.ts';
+import { toFeedItem } from './lib/feed-builder.ts';
+import { readHubPosts, readMigration } from './lib/hub-files.ts';
 import {
   checkTargets,
   collectClaims,
@@ -42,8 +43,16 @@ function env(name: string): string {
   throw new Error(`Set ${name} (or ORIZ_ENV_FILE pointing at a KEY=value file).`);
 }
 
+const canonicalPaths = new Map<string, string>();
+for (const { slug } of HUBS) {
+  for (const post of readHubPosts(root, slug)) {
+    const item = toFeedItem(post);
+    if (item.canonicalPath !== undefined) canonicalPaths.set(`${item.hub}/${item.slug}`, item.canonicalPath);
+  }
+}
 const { claims, counts, offZoneHosts } = collectClaims(
   HUBS.map(({ slug }) => ({ hub: slug, items: readMigration(root, slug) })),
+  canonicalPaths,
 );
 console.log(
   `migration: ${counts.included} items with an oriz.in old URL, ${claims.size} unique old paths; ` +

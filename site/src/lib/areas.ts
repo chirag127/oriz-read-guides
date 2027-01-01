@@ -2,13 +2,14 @@
 // Pure data and pure functions, no Node APIs, so scripts, tests and pages share it.
 import { HUB_SLUGS } from './hubs.ts';
 
-export type Level = 'beginner' | 'intermediate' | 'advanced';
-export const LEVELS: readonly Level[] = ['beginner', 'intermediate', 'advanced'];
+export type Level = 'beginner' | 'intermediate' | 'advanced' | 'unknown';
+export const LEVELS: readonly Level[] = ['beginner', 'intermediate', 'advanced', 'unknown'];
 
 export const LEVEL_LABEL: Readonly<Record<Level, string>> = {
   beginner: 'Beginner',
   intermediate: 'Intermediate',
   advanced: 'Advanced',
+  unknown: 'Not specified',
 };
 
 export interface Book {
@@ -193,12 +194,12 @@ export function areaOfHub(hub: string): Area {
 }
 
 export function areaHref(area: string): string {
-  return `/blog/areas/${area}/`;
+  return `/guides/areas/${area}/`;
 }
 
 /** Study page of one guide: summary, checklist, quiz and books. The article itself stays at postHref. */
 export function studyHref(hub: string, slug: string): string {
-  return `/blog/study/${hub}/${slug}/`;
+  return `/guides/study/${hub}/${slug}/`;
 }
 
 export function guideId(hub: string, slug: string): string {
@@ -218,17 +219,7 @@ export function allHubsCovered(): boolean {
   return covered.length === expected.length && covered.every((hub, i) => hub === expected[i]);
 }
 
-const ADVANCED =
-  /(derivatives|fno|f-o|algo|aif|pms|sif|waterfall|hurdle|schedule-fa|dtaa|rnor|scrutiny|appeal|rectif|vda|lrs|estate-tax|ucits|gift-city|rsu|espp|set-off|carry-forward|harvesting|xirr|surcharge|marginal-relief|perquisite|clubbing|mcp|agents|fine-tun|rag-|local-llm|quantiz|self-host|api-|benchmark|internals|architecture)/;
-const BEGINNER =
-  /(basics|basic-|intro|explained|what-is|beginner|101|starter|getting-started|first-|simple|how-to-start)/;
-
-/**
- * Learning level of a guide, from its slug and post type. Pillar guides are the overview of a topic, so they
- * start the path; slugs about specialist rules or instruments go last; everything else is the middle.
- */
-export function levelOf(item: { readonly slug: string; readonly type: string }): Level {
-  if (ADVANCED.test(item.slug)) return 'advanced';
-  if (item.type === 'pillar' || BEGINNER.test(item.slug)) return 'beginner';
-  return 'intermediate';
+/** Use an authored level only; a title, slug or post type cannot establish difficulty. */
+export function levelOf(item: { readonly slug?: string; readonly type?: string; readonly level?: Level }): Level {
+  return item.level ?? 'unknown';
 }

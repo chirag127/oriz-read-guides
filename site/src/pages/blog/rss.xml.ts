@@ -1,8 +1,8 @@
-import { buildRssXml } from '~/lib/feed.ts';
-import { getFeedItems } from '~/lib/snapshot.ts';
+import { getNoteMetas } from '~/lib/note-entries.ts';
+import { buildNotesRss } from '~/lib/notes.ts';
 
-export function GET() {
-  return new Response(buildRssXml(getFeedItems()), {
+export async function GET() {
+  return new Response(buildNotesRss(await getNoteMetas()), {
     headers: { 'Content-Type': 'application/rss+xml; charset=utf-8' },
   });
 }

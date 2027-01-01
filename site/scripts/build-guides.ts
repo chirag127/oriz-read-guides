@@ -1,26 +1,24 @@
-// Writes data/guides.json, the study data (key points, checklist, level, area) of every guide in the snapshot.
-// Usage: node scripts/build-guides.ts [--check]
-//   --check  compare with the committed file and exit 1 when it is out of date (writes nothing)
-// Needs the hub submodules. Only posts listed in data/blog-feed.json are included, so drafts stay out.
+// Writes study data directly from canonical guide Markdown, independently of the feed snapshot.
+// Usage: node scripts/build-guides.ts [--offline] [--check]
+//   --offline  local checkout only; does not establish publication
+//   --check    compare with the committed file and exit 1 when it is out of date (writes nothing)
+// Live mode (the default) includes only canonical URLs listed by each hub's live sitemap.
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { assertGuides } from '../src/lib/guides.ts';
 import { GUIDES_FILE } from '../src/lib/guides-data.ts';
 import { HUBS } from '../src/lib/hubs.ts';
-import { getFeedItems } from '../src/lib/snapshot.ts';
+import { selectGuidePosts } from './lib/feed-builder.ts';
 import { toGuide } from './lib/guide-builder.ts';
-import { readHubPosts, text } from './lib/hub-files.ts';
 
 const root = process.cwd();
-const check = process.argv.includes('--check');
-const live = new Set(getFeedItems().map((i) => `${i.hub}/${i.slug}`));
-const guides = [];
-for (const hub of HUBS) {
-  for (const post of readHubPosts(root, hub.slug)) {
-    if (!live.has(`${post.hub}/${text(post.data?.slug)}`)) continue;
-    guides.push(toGuide(post, hub.ymyl));
-  }
-}
+const args = new Set(process.argv.slice(2));
+const check = args.has('--check');
+const offline = args.has('--offline');
+const { posts } = await selectGuidePosts({ root, live: !offline });
+const hubs = new Map(HUBS.map((hub) => [hub.slug, hub]));
+const guides = posts.map((post) => toGuide(post, hubs.get(post.hub)!.ymyl));
+if (offline) console.log('build-guides: offline local checkout; publication has not been checked.');
 guides.sort((a, b) => a.id.localeCompare(b.id));
 const out = `${JSON.stringify(assertGuides(guides), null, 2)}\n`;
 const file = resolve(root, GUIDES_FILE);

@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { keyPoints, listItems, section } from '../scripts/lib/guide-builder.ts';
+import { keyPoints, listItems, section, toGuide } from '../scripts/lib/guide-builder.ts';
+import type { PostFile } from '../scripts/lib/hub-files.ts';
 import { AREAS, allHubsCovered, areaOfHub, levelOf, RESERVED_SEGMENTS } from '../src/lib/areas.ts';
 import { AFFILIATE_DISCLOSURE, bookRel, bookUrl } from '../src/lib/books.ts';
 import {
   assertGuides,
   type GuideRecord,
   learningPath,
-  neighbours,
   quizFor,
   sizeTier,
 } from '../src/lib/guides.ts';
@@ -24,6 +24,7 @@ import {
   tally,
 } from '../src/lib/progress.ts';
 import { buildQuiz, scoreQuiz } from '../src/lib/quiz.ts';
+import { seriesNeighbours, type SeriesManifest } from '../src/lib/series.ts';
 
 const guide = (n: number, over: Partial<GuideRecord> = {}): GuideRecord => ({
   id: `invest/g${n}`,
@@ -55,10 +56,11 @@ describe('areas', () => {
     expect(new Set(AREAS.map((a) => a.slug)).size).toBe(12);
     for (const a of AREAS) expect(a.books.length).toBeGreaterThanOrEqual(2);
   });
-  it('rates levels', () => {
-    expect(levelOf({ slug: 'aif-fees-hurdle-carry-waterfall-india', type: 'supporting' })).toBe('advanced');
-    expect(levelOf({ slug: 'money-guide', type: 'pillar' })).toBe('beginner');
-    expect(levelOf({ slug: 'emergency-fund-india', type: 'supporting' })).toBe('intermediate');
+  it('uses only explicitly authored levels', () => {
+    expect(levelOf({ slug: 'advanced-derivatives', type: 'pillar' })).toBe('unknown');
+    expect(levelOf({ level: 'beginner' })).toBe('beginner');
+    expect(levelOf({ level: 'intermediate' })).toBe('intermediate');
+    expect(levelOf({ level: 'advanced' })).toBe('advanced');
   });
 });
 
@@ -160,14 +162,25 @@ describe('learning path', () => {
     const p = learningPath(all, 'investing');
     expect(p.beginner.map((g) => g.slug)).toEqual(['g2', 'g3']);
     expect(p.advanced.map((g) => g.slug)).toEqual(['g1']);
-    expect(neighbours(all, all[2] as GuideRecord)).toMatchObject({
-      prev: { slug: 'g2' },
-      next: { slug: 'g1' },
-    });
+  });
+  it('has no series neighbours for standalone or nonmember guides', () => {
+    const series: SeriesManifest = {
+      id: 'series', title: 'Series', description: 'A series',
+      articles: [{ kind: 'guide', id: all[0]!.id }],
+    };
+    const article = { kind: 'guide' as const, id: all[1]!.id };
+    expect(seriesNeighbours(undefined, article)).toEqual({ prev: undefined, next: undefined });
+    expect(seriesNeighbours(series, article)).toEqual({ prev: undefined, next: undefined });
   });
   it('rejects a bad snapshot', () => {
     expect(() => assertGuides([guide(1), guide(1)])).toThrow('duplicate');
     expect(() => assertGuides([guide(1, { area: 'nope' })])).toThrow('unknown area');
+    expect(assertGuides([guide(1)])[0]?.id).toBe('invest/g1');
+    expect(assertGuides([guide(1, { category: 'gold-and-alternatives', canonicalPath: '/guides/invest/p2p/g1/' })])[0]?.canonicalPath)
+      .toBe('/guides/invest/p2p/g1/');
+    for (const canonicalPath of ['https://example.org/x', '//example.org/x', '/guides/invest/p2p/g1/?q=x', '/guides/invest/p2p/g1/#h', '/blog/invest/other/']) {
+      expect(() => assertGuides([guide(1, { canonicalPath })])).toThrow(/canonical path/i);
+    }
   });
   it('labels size tiers from reading time', () => {
     expect(sizeTier(3)).toBe('quick');
@@ -197,5 +210,18 @@ describe('guide builder', () => {
       'Do the second step now',
     ]);
     expect(keyPoints(body, '', '')).toHaveLength(2);
+  });
+  it('uses and validates authored levels without inferring missing ones', () => {
+    const post: PostFile = {
+      hub: 'invest', rel: 'advanced-guide.mdx', body,
+      data: { slug: 'advanced-guide', title: 'Guide', type: 'pillar' },
+    };
+    expect(toGuide(post, true).level).toBe('unknown');
+    for (const level of ['beginner', 'intermediate', 'advanced', 'unknown'] as const) {
+      expect(toGuide({ ...post, data: { ...post.data, level } }, true).level).toBe(level);
+    }
+    for (const level of ['expert', '', null, 1]) {
+      expect(() => toGuide({ ...post, data: { ...post.data, level } }, true)).toThrow('invalid level');
+    }
   });
 });

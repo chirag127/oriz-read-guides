@@ -3,7 +3,7 @@ type: Policy
 title: "Blog rules"
 description: "Rules every post in the 16 hubs follows - frontmatter, links, YMYL sourcing, hub boundaries and old-content migration."
 tags: [blog, rules, ymyl, frontmatter]
-generated: { by: "omp/gemini-4-carbon", at: "2026-12-22T20:00:00Z" }
+generated: { by: "omp/sap-aic/gpt-6.1-terra", at: "2026-12-31T07:24:01Z" }
 sources:
   - id: r20
     resource: "Historical repository source oriz-research/2026-12-10/ws-93-decisions-round20.md"
@@ -11,35 +11,37 @@ sources:
   - id: r21
     resource: "Historical repository source oriz-research/2026-12-10/ws-93-decisions-round21.md"
     title: Grill round 21 answers (Features and Blog sections)
+  - id: reading-contract
+    resource: "Owner-requested reading integration guidance on December 31 2026"
+    title: Guides and blogs, authored series, and research evidence requirements
+  - id: local-authoring
+    resource: "Local site/scripts/md/oriz-md.mjs and site/scripts/lib/hub-checks.ts"
+    title: Markdown conversion and cross-hub frontmatter checks
 ---
 
 # Blog rules
 
 ## Files and frontmatter
 
-- One post is `hubs/oriz-blog-<hub>/content/<category>/<subcategory>/<slug>.mdx`. The folder must match the
-  frontmatter `category`, `subcategory` and `slug`.
-- Required frontmatter: `title`, `description`, `slug`, `hub`, `category`, `subcategory`, `tags`, `type`
-  (`pillar` or `supporting`), `tldr`, `author`, `published`, `updated`, `lastChecked` (all `YYYY-MM-DD`),
-  `ymyl`, `sensitive` and `sources` (a list of URLs). Each hub's `lib/schema.ts` enforces it at build time;
-  `pnpm check:hubs` checks the same contract across all hubs.
+- Author canonical GitHub-readable Markdown at `content/<category>/<subcategory>/<slug>.md` in the owning hub's site package under `subs/oriz-read-guides-<area>/site/`. Some areas have several packages under `site/<hub>/`. The folder must match frontmatter `category`, `subcategory` and `slug`. The hub's `oriz-md.mjs` generates ignored MDX for rendering; edit the Markdown, not its generated twin.[^local-authoring]
+- The cross-hub checker requires `title`, `description`, `slug`, `hub`, `category`, `subcategory`, `tags`, `type` (`pillar` or `supporting`), `tldr`, `author`, `published`, `updated`, `lastChecked`, `ymyl`, `sensitive` and `sources` (a list of URLs). The three date fields use `YYYY-MM-DD`. Run `pnpm check:hubs` from `site/`; its presence and format checks do not prove the underlying facts or dates were verified.[^local-authoring]
 - A slug is unique inside a hub. The same slug in two hubs is a warning: pick one owner per topic.
+
+## Guides, blogs and series
+
+Guides are durable explanations that can be corrected and updated as evidence changes; blogs are dated posts tied to events, news or a point in time. Classification is editorial, not an inference from a title or slug. A series is optional and explicitly authored; its ordered references can include guides and blogs. Every article must make sense independently, without requiring readers to start or complete a series.[^reading-contract]
 
 ## Links
 
-- A link to a post in the same hub may be flat (`/blog/<slug>/` or `/<slug>/`); the hub rewrites it to its base path.
-- A link to another hub must be full: `/blog/<hub>/<slug>/`. A flat link to another hub's post is a 404 on
-  oriz.in (`/blog/<slug>/` has no page), so `pnpm check:hubs` reports it as an error.
-- Tools: `<ToolLink app="<app>" tool="<tool>" />`. `check:hubs` compares the pair with the app routes in
-  `apps/oriz-<app>/app/` in oriz-apps (`../apps/apps/` from this repo inside oriz-root) (and the money tool list). Missing tools are warnings until the app ships them.
+Use the owning site's supported Markdown links and route mapping. Cross-hub links need the actual destination, not a flat slug assumed to belong to another hub. Route ownership, canonicals and redirects for the reading cutover remain subject to coordinated integration; this note does not assert deployed destinations.[^reading-contract] `pnpm check:hubs` checks links, but its result is not deployment evidence.
+
+Tool references in authored Markdown use the `oriz-md` tool annotation; the converter generates `ToolLink` components. The cross-hub checker reports unresolved tool targets as warnings.[^local-authoring]
 
 ## YMYL and sourcing[^r20]
 
-- YMYL hubs: invest, tax, banking, gov, health. Every post there cites primary sources, shows a last-checked
-  date, names the author and carries a "general information, not advice" note.
-- Facts cite an official source. Unknown values stay unknown; never guess a number.
-- Ads are off on posts with `sensitive: true`[^r21]. The blog has no runtime AI: TL;DR, related posts and
-  glossary are built at build time.
+- YMYL hubs: invest, tax, banking, gov, health. Each post needs primary sources, a real last-checked date, a named author and a "general information, not advice" note.
+- Use Sonar for focused fact-finding, Sonar Pro for detailed comparisons and Sonar Deep Research for broad research. Check consequential claims against the underlying primary sources, not just a generated answer. Record research explicitly: query and tier, sources examined, actual check dates, findings, and unresolved gaps. A timeout or inaccessible source is a gap, not confirmation; do not invent a checked date, author, value or source to satisfy frontmatter. If verification is missing, leave the content unverified and resolve the gap before publication.[^reading-contract]
+- Ads are off on posts with `sensitive: true`[^r21]. The blog has no runtime AI: TL;DR, related posts and glossary are built at build time.
 
 ## Hub boundaries[^r20]
 
@@ -55,7 +57,9 @@ sources:
 - Rewrite and merge old posts into the new subcategories. Delete a source only after it is migrated.
 - Each hub records every old item in `migration.json` (`old_path`, `old_url_guess`, `new_slug`, `status`).
   When the target post is in another hub, the item names it with `hub` or `owner_hub`.
-- `pnpm redirects` turns those items into the Bulk Redirect list (see `serving.md`).
+- `pnpm redirects` prepares the Bulk Redirect list; applying it requires separate authorization. Historical serving details in [serving](serving.md) are not current deployment evidence.
 
 [^r20]: Grill round 20 answers, sections C and D.
 [^r21]: Grill round 21 answers, Features and Blog sections.
+[^reading-contract]: Owner-requested reading integration guidance, December 31, 2026; the route cutover is not established as deployed.
+[^local-authoring]: Local `site/scripts/md/oriz-md.mjs` and `site/scripts/lib/hub-checks.ts`.
