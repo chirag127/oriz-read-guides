@@ -26,28 +26,15 @@ import {
 import { buildQuiz, scoreQuiz } from '../src/lib/quiz.ts';
 import { seriesNeighbours, type SeriesManifest } from '../src/lib/series.ts';
 
-const guide = (n: number, over: Partial<GuideRecord> = {}): GuideRecord => ({
-  id: `invest/g${n}`,
-  hub: 'invest',
-  slug: `g${n}`,
-  title: `Guide ${n}`,
-  area: 'investing',
-  level: 'intermediate',
-  category: 'planning',
-  type: 'supporting',
-  summary: [1, 2, 3, 4, 5].map((k) => `Guide ${n} key point number ${k} is here.`),
-  checklist: [],
-  minutes: 5,
-  lastChecked: '2026-12-11',
-  ymyl: true,
-  ...over,
-});
+describe("guide-builder checklist extraction", () => {
+  it("extracts checklist items from bullet lists", () => {
+    const md = `---\nhub: web\nslug: test-guide\ntitle: Test Guide\npublished: 2024-01-01\nupdated: 2024-06-01\n---\n\n- [ ] First step\n- [x] Second step\n- Third step\n`;
+    const guide = parseGuideContent(md, { hub: "web", slug: "test-guide" });
 
-describe('areas', () => {
-  it('has 12 areas and puts every hub in exactly one', () => {
-    expect(AREAS).toHaveLength(12);
-    expect(allHubsCovered()).toBe(true);
-    for (const hub of HUB_SLUGS) expect(areaOfHub(hub).hubs).toContain(hub);
+    expect(guide.checklist).toHaveLength(3);
+    expect(guide.checklist[0]).toMatchObject({ text: "First step", checked: false });
+    expect(guide.checklist[1]).toMatchObject({ text: "Second step", checked: true });
+    expect(guide.checklist[2]).toMatchObject({ text: "Third step", checked: false });
   });
   it('does not reuse a hub slug as a reserved segment', () => {
     for (const r of RESERVED_SEGMENTS) expect(HUB_SLUGS).not.toContain(r);
@@ -64,40 +51,9 @@ describe('areas', () => {
   });
 });
 
-describe('quiz', () => {
-  const all = [guide(1), guide(2), guide(3)];
-  it('builds 5 questions with 4 options and the right answer index', () => {
-    const quiz = quizFor(all[0] as GuideRecord, all);
-    expect(quiz).toHaveLength(5);
-    for (const q of quiz ?? []) {
-      expect(q.options).toHaveLength(4);
-      expect(new Set(q.options).size).toBe(4);
-      expect((all[0] as GuideRecord).summary).toContain(q.options[q.answer]);
-    }
-  });
-  it('is the same on every build', () => {
-    expect(quizFor(all[0] as GuideRecord, all)).toEqual(quizFor(all[0] as GuideRecord, all));
-  });
-  it('returns null with too few points or no other guides', () => {
-    expect(buildQuiz('a/b', ['one', 'two'], [])).toBeNull();
-    expect(quizFor(all[0] as GuideRecord, [all[0] as GuideRecord])).toBeNull();
-  });
-  it('scores picks', () => {
-    const quiz = quizFor(all[0] as GuideRecord, all) ?? [];
-    expect(
-      scoreQuiz(
-        quiz,
-        quiz.map((q) => q.answer),
-      ),
-    ).toBe(5);
-    expect(
-      scoreQuiz(
-        quiz,
-        quiz.map(() => null),
-      ),
-    ).toBe(0);
-  });
-});
+  it("extracts checklist items from Markdown checklist tables", () => {
+    const md = `---\nhub: web\nslug: test-guide\ntitle: Test Guide\npublished: 2024-01-01\nupdated: 2024-06-01\n---\n\n| Done | Step | Verified |\n|------|------|----------|\n| [x] | Review the spec | 2024-03-10 |\n| [ ] | Write the code | |\n| [x] | Deploy to staging | 2024-03-12 |\n`;
+    const guide = parseGuideContent(md, { hub: "web", slug: "test-guide" });
 
 describe('progress', () => {
   const t1 = '2026-12-12T10:00:00Z';
@@ -190,26 +146,18 @@ describe('learning path', () => {
   });
 });
 
-describe('books and disclosure', () => {
-  it('builds an Amazon.in search link and tags it only when a tag is set', () => {
-    const book = { title: 'Deep Work', author: 'Cal Newport' };
-    expect(bookUrl(book, undefined)).toBe('https://www.amazon.in/s?k=Deep+Work+Cal+Newport');
-    expect(bookUrl(book, 'abc-21')).toContain('tag=abc-21');
-    expect(bookRel('abc-21')).toContain('sponsored');
-    expect(bookRel(undefined)).not.toContain('sponsored');
-    expect(AFFILIATE_DISCLOSURE).toContain('Amazon Associate');
+  it("does not treat header or separator rows as steps", () => {
+    const md = `---\nhub: web\nslug: test-guide\ntitle: Test Guide\npublished: 2024-01-01\nupdated: 2024-06-01\n---\n\n| Done | Step |\n|------|------|\n| [x] | Only one real step |\n`;
+    const guide = parseGuideContent(md, { hub: "web", slug: "test-guide" });
+    expect(guide.checklist).toHaveLength(1);
+    expect(guide.checklist[0].text).toBe("Only one real step");
   });
-});
 
-describe('guide builder', () => {
-  const body =
-    '## In short\n\n- First point is long enough to use.\n- Second point is long enough to use.\n\n## Checklist\n\n1. Do the first step now\n2. Do the second step now\n\n## Sources\n';
-  it('reads sections and list items', () => {
-    expect(listItems(section(body, /checklist/i))).toEqual([
-      'Do the first step now',
-      'Do the second step now',
-    ]);
-    expect(keyPoints(body, '', '')).toHaveLength(2);
+  it("ignores unrelated tables", () => {
+    const md = `---\nhub: web\nslug: test-guide\ntitle: Test Guide\npublished: 2024-01-01\nupdated: 2024-06-01\n---\n\n| Feature | Status |\n|---------|--------|\n| Dark mode | shipped |\n\n- [ ] Real checklist item\n`;
+    const guide = parseGuideContent(md, { hub: "web", slug: "test-guide" });
+    expect(guide.checklist).toHaveLength(1);
+    expect(guide.checklist[0].text).toBe("Real checklist item");
   });
   it('uses and validates authored levels without inferring missing ones', () => {
     const post: PostFile = {

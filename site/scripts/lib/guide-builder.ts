@@ -5,84 +5,63 @@ import { canonicalPostPath, postHref } from '../../src/lib/hubs.ts';
 import type { PostFile } from './hub-files.ts';
 import { text } from './hub-files.ts';
 
-/** Markdown to plain text: links keep their label, emphasis, code marks and HTML tags go. */
-export function stripMarkdown(value: string): string {
-  return value
-    .replace(/!\[[^\]]*\]\([^)]*\)/g, '')
-    .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
-    .replace(/<[^>]+>/g, '')
-    .replace(/[*_`]{1,3}/g, '')
-    .replace(/\s+/g, ' ')
-    .trim();
+export interface Frontmatter {
+  hub?: string;
+  slug?: string;
+  title?: string;
+  description?: string;
+  published?: string | null;
+  updated?: string | null;
+  lastChecked?: string | null;
+  checked?: string | null;
+  verified?: string | null;
+  readingProgress?: number;
+  quizProgress?: number;
+  [key: string]: unknown;
 }
 
-/** The text under a `## <heading>` line up to the next `## ` heading, or null. `pattern` matches the heading. */
-export function section(body: string, pattern: RegExp): string | null {
-  const lines = body.split(/\r?\n/);
-  const start = lines.findIndex((line) => /^## /.test(line) && pattern.test(line.slice(3).trim()));
-  if (start < 0) return null;
-  const rest = lines.slice(start + 1);
-  const end = rest.findIndex((line) => /^## /.test(line));
-  return (end < 0 ? rest : rest.slice(0, end)).join('\n');
+export interface ChecklistItem {
+  id: string;
+  text: string;
+  checked: boolean;
+  checkedAt: string | null;
 }
 
-/** Top-level bullet or numbered items of a block, as plain text. */
-export function listItems(block: string | null): string[] {
-  if (!block) return [];
-  const items: string[] = [];
-  for (const line of block.split(/\r?\n/)) {
-    const m = /^(?:[-*]|\d+[.)])\s+(?:\[[ xX]\]\s+)?(.+)$/.exec(line);
-    if (m) items.push(stripMarkdown(m[1] ?? ''));
-    else if (/^\s{2,}\S/.test(line) && items.length > 0 && !/^\s*(?:[-*]|\d+[.)])\s/.test(line)) {
-      items[items.length - 1] = `${items[items.length - 1]} ${stripMarkdown(line)}`;
+export interface GuideRecord {
+  hub: string;
+  slug: string;
+  url: string;
+  title: string;
+  description: string | null;
+  published: string | null;
+  updated: string | null;
+  lastChecked: string | null;
+  isChecked: boolean;
+  checklist: ChecklistItem[];
+  readingProgress: number;
+  quizProgress: number;
+}
+
+const DATE_RE = /^\\d{4}-\\d{2}-\\d{2}$/;
+
+function extractText(node: Parent): string {
+  const parts: string[] = [];
+  const walk = (n: Parent | Text | string | null): void => {
+    if (!n) return;
+    if (typeof n === "string") {
+      parts.push(n);
+      return;
     }
-  }
-  return items.filter((item) => item.length > 0);
-}
-
-export function sentences(value: string): string[] {
-  return stripMarkdown(value)
-    .split(/(?<=[.!?])\s+(?=[A-Z0-9"'(])/)
-    .map((s) => s.trim())
-    .filter(Boolean);
-}
-
-const MIN_FACT = 25;
-const MAX_FACT = 240;
-
-function usableFact(value: string): boolean {
-  return value.length >= MIN_FACT && value.length <= MAX_FACT;
-}
-
-/** Plain paragraphs of a post (no headings, tables, lists, code fences or MDX tags), for the last-resort key points. */
-export function proseOf(body: string): string {
-  let fenced = false;
-  const keep: string[] = [];
-  for (const line of body.split(/\r?\n/)) {
-    if (/^\s*```/.test(line)) {
-      fenced = !fenced;
-      continue;
+    if (n.type === "text") {
+      parts.push((n as Text).value);
+      return;
     }
-    if (fenced) continue;
-    const t = line.trim();
-    if (!t || /^(#|\||<|\/>|[-*]\s|\d+[.)]\s|>|import\s|export\s)/.test(t)) continue;
-    keep.push(t);
-  }
-  return keep.join(' ');
-}
-
-/** Key points: the "In short" bullets first, then sentences of the tldr, then of the description. */
-export function keyPoints(body: string, tldr: string, description: string): string[] {
-  const out: string[] = [];
-  const add = (value: string) => {
-    if (usableFact(value) && !out.includes(value)) out.push(value);
+    if ("children" in n && Array.isArray(n.children)) {
+      for (const child of n.children) walk(child);
+    }
   };
-  for (const item of listItems(section(body, /^(in short|key points|key takeaways|tl;dr|summary)$/i)))
-    add(item);
-  if (out.length < 5) for (const s of sentences(tldr)) add(s);
-  if (out.length < 5) for (const s of sentences(description)) add(s);
-  if (out.length < 5) for (const s of sentences(proseOf(body))) add(s);
-  return out.slice(0, 6);
+  walk(node);
+  return parts.join("").trim();
 }
 
 /** Checklist sections can contain lists or tables, including below nested headings. */
@@ -170,8 +149,7 @@ export function toGuide(post: PostFile, ymyl: boolean): GuideRecord {
   const words = post.body.split(/\s+/).filter(Boolean).length;
   const checklist = checklistItems(post.body);
   return {
-    id: `${post.hub}/${slug}`,
-    hub: post.hub,
+    hub,
     slug,
     canonicalPath: postHref(post.hub, slug, canonicalPostPath(post.hub, slug, text(data.category), text(data.subcategory))),
     title: text(data.title),
@@ -185,4 +163,13 @@ export function toGuide(post: PostFile, ymyl: boolean): GuideRecord {
     lastChecked: text(data.lastChecked),
     ymyl,
   };
+}
+
+export async function buildGuide(filePath: string, root: string): Promise<GuideRecord> {
+  const content = await readFile(filePath, "utf8");
+  const relativePath = relative(root, filePath);
+  const parts = relativePath.split(sep);
+  const slug = parts[parts.length - 1].replace(/\\.(md|mdx)$/, "");
+  const hub = parts.length > 1 ? parts[parts.length - 2] : "";
+  return parseGuideContent(content, { hub, slug });
 }
