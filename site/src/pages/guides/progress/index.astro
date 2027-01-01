@@ -27,7 +27,7 @@ const number = new Intl.NumberFormat('en-IN');
         <div><dt class="text-sm text-muted-foreground">Guides in these areas</dt><dd class="mt-1 text-3xl font-semibold tabular-nums">{number.format(areas.reduce((sum, area) => sum + area.ids.length, 0))}</dd></div>
       </dl>
       <p id="progress-summary" role="status" aria-live="polite" aria-atomic="true" class="mt-4 text-muted-foreground">Loading saved progress…</p>
-      <a class="mt-3 inline-flex min-h-11 items-center rounded-md border px-3 py-2 text-sm font-medium hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2" href="/blog/">Browse learning paths</a>
+      <a class="mt-3 inline-flex min-h-11 items-center rounded-md border px-3 py-2 text-sm font-medium hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2" href="/guides/">Browse guide areas</a>
     </section>
 
     <section aria-labelledby="areas" class="space-y-4">
@@ -130,7 +130,7 @@ const number = new Intl.NumberFormat('en-IN');
       text('progress-summary', total.total === 0
         ? 'There are no guides in these areas yet.'
         : total.read === 0
-          ? 'No guides marked read yet. Choose an area below to start a learning path.'
+          ? 'No guides marked read yet. Choose an area below and read any article independently.'
           : total.read === total.total
             ? `All ${number.format(total.total)} guides are marked read. You can revisit any area below.`
             : `${number.format(total.read)} of ${number.format(total.total)} guides marked read (${percent.format(total.percent / 100)}). Choose an area to continue.`);

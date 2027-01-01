@@ -1,39 +1,99 @@
 ---
 import BaseLayout from '~/layouts/BaseLayout.astro';
-import { HUBS, hubHref } from '~/lib/hubs.ts';
-import { BLOG_DESCRIPTION } from '~/lib/seo.ts';
+import { AREAS, areaHref } from '~/lib/areas.ts';
+import { FEED_PATH, summarize } from '~/lib/feed.ts';
+import { getGuides } from '~/lib/guides-data.ts';
+import { areaCounts } from '~/lib/guides.ts';
+import { HUBS, hubHref, postHref } from '~/lib/hubs.ts';
+import { BLOG_DESCRIPTION, SITE_INFO } from '~/lib/seo.ts';
+import { getFeedItems } from '~/lib/snapshot.ts';
+
+const { total, hubs } = summarize(getFeedItems());
+const bySlug = new Map(hubs.map((h) => [h.slug, h]));
+const counts = areaCounts(getGuides());
+const toc = [
+  { id: 'areas', label: `${AREAS.length} guide areas` },
+  { id: 'hubs', label: `All ${HUBS.length} hubs` },
+  { id: 'series', label: 'Series' },
+  { id: 'progress', label: 'Your progress' },
+];
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'WebSite',
+    name: SITE_INFO.name,
+    url: SITE_INFO.url,
+    description: BLOG_DESCRIPTION,
+    inLanguage: 'en-IN',
+  },
+];
 ---
 
-<BaseLayout title="Guides: all hubs" description={BLOG_DESCRIPTION}>
+<BaseLayout title={`Guides: ${AREAS.length} areas`} description={BLOG_DESCRIPTION} jsonLd={jsonLd} toc={toc}>
   <div class="w-full min-w-0">
-    <header class="border-b border-border pb-8">
-      <p class="text-sm font-semibold text-primary">Explore by topic</p>
-      <h1 class="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">Guides</h1>
-      <p class="mt-3 max-w-prose text-lg text-muted-foreground">All guide hubs in one list. Find a topic below, or choose a learning area in the full guide index.</p>
-      <div class="mt-5 flex flex-wrap items-center gap-x-5 gap-y-3 text-sm">
-        <a href="/blog/#areas" class="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 font-semibold text-primary-foreground">Choose a learning area <span aria-hidden="true">→</span></a>
-        <a href="/blog/progress/" class="font-medium underline underline-offset-4">Your progress</a>
-        <a href="/blog/rss.xml" class="font-medium underline underline-offset-4">RSS feed</a>
-      </div>
-    </header>
-    <section aria-labelledby="hubs">
-      <h2 id="hubs" class="mt-8 text-xl font-semibold">All {HUBS.length} hubs</h2>
-      <p class="mt-1 text-sm text-muted-foreground">Choose a topic to browse its guides.</p>
-      <ul class="mt-4 grid gap-x-8 [grid-template-columns:repeat(auto-fit,minmax(min(100%,20rem),1fr))]">
-        {HUBS.map((hub) => (
-          <li class="border-b border-border">
-            <a href={hubHref(hub.slug)} class="group flex h-full items-start gap-4 rounded-sm py-4 hover:bg-muted/50">
-              <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary" aria-hidden="true">
-                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7v14M3 18V5a2 2 0 0 1 2-2h3a4 4 0 0 1 4 4 4 4 0 0 1 4-4h3a2 2 0 0 1 2 2v13h-5a4 4 0 0 0-4 3 4 4 0 0 0-4-3H3Z" /></svg>
-              </span>
-              <span class="min-w-0 flex-1">
-                <span class="flex items-start justify-between gap-3"><span class="font-semibold group-hover:underline">{hub.name}</span><span class="text-muted-foreground" aria-hidden="true">↗</span></span>
-                <span class="mt-1 block text-sm text-muted-foreground">{hub.summary}</span>
-              </span>
-            </a>
-          </li>
-        ))}
-      </ul>
-    </section>
+    <article class="min-w-0">
+      <header class="border-b border-border pb-8">
+        <p class="text-sm font-semibold text-primary">Learn at your own pace</p>
+        <h1 class="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">Guides</h1>
+        <p class="mt-3 text-lg text-muted-foreground">{total} guides in {AREAS.length} areas. Browse by topic and stated level, with key points and, where available, checklists and quizzes. Read in any order; only explicitly authored series have a sequence. Some guides show when their sources were last checked.</p>
+        <div class="mt-5 flex flex-wrap items-center gap-x-5 gap-y-3 text-sm">
+          <a href="#areas" class="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 font-semibold text-primary-foreground">Choose a learning area <span aria-hidden="true">↓</span></a>
+          <a href="/guides/progress/" class="font-medium underline underline-offset-4">Your progress</a>
+          <a href={FEED_PATH} class="font-medium underline underline-offset-4">RSS feed of the 100 newest guides</a>
+        </div>
+      </header>
+
+      <section aria-labelledby="areas">
+        <h2 id="areas" class="mt-8 scroll-mt-4 text-xl font-semibold">{AREAS.length} guide areas</h2>
+        <p class="mt-1 text-sm text-muted-foreground">Choose a subject to explore its guides.</p>
+        <ul class="mt-4 grid gap-x-8 [grid-template-columns:repeat(auto-fit,minmax(min(100%,24rem),1fr))]">
+          {AREAS.map((area) => (
+            <li class="border-b border-border">
+              <a href={areaHref(area.slug)} class="group flex h-full gap-4 rounded-sm py-4 hover:bg-muted/50">
+                <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary" aria-hidden="true">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7v14M3 18V5a2 2 0 0 1 2-2h3a4 4 0 0 1 4 4 4 4 0 0 1 4-4h3a2 2 0 0 1 2 2v13h-5a4 4 0 0 0-4 3 4 4 0 0 0-4-3H3Z" /></svg>
+                </span>
+                <span class="min-w-0 flex-1">
+                  <span class="flex items-start justify-between gap-3"><span class="font-semibold group-hover:underline">{area.name}</span><span class="text-muted-foreground" aria-hidden="true">↗</span></span>
+                  <span class="mt-1 block text-sm text-muted-foreground">{area.summary}</span>
+                  <span class="mt-2 block text-xs font-medium text-muted-foreground">{counts.get(area.slug) ?? 0} guides</span>
+                </span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section aria-labelledby="hubs">
+        <h2 id="hubs" class="mt-10 scroll-mt-4 text-xl font-semibold">All {HUBS.length} hubs</h2>
+        <p class="mt-1 text-sm text-muted-foreground">Browse a specific topic or start with a featured guide.</p>
+        <ul class="mt-4 grid gap-x-8 [grid-template-columns:repeat(auto-fit,minmax(min(100%,24rem),1fr))]">
+          {HUBS.map((hub) => {
+            const s = bySlug.get(hub.slug);
+            const post = s?.featured;
+            return (
+              <li class="border-b border-border py-4">
+                <a href={hubHref(hub.slug)} class="group block rounded-sm">
+                  <span class="flex items-start justify-between gap-3"><span class="font-semibold group-hover:underline">{hub.name}</span><span class="text-primary" aria-hidden="true">↗</span></span>
+                  <span class="mt-1 block text-sm text-muted-foreground">{hub.summary}</span>
+                  <span class="mt-2 block text-xs font-medium text-muted-foreground">{s?.count ?? 0} guides</span>
+                </a>
+                {post && <p class="mt-3 text-sm"><span class="text-muted-foreground">Start with: </span><a href={postHref(post.hub, post.slug, post.canonicalPath)} class="font-medium underline underline-offset-4">{post.title}</a></p>}
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+
+      <section aria-labelledby="series" class="mt-10 border-t border-border pt-6">
+        <h2 id="series" class="scroll-mt-4 text-xl font-semibold">Series</h2>
+        <p class="mt-2">Explore an authored series: <a href="/guides/invest/p2p/" class="font-medium underline underline-offset-4">Peer-to-peer lending</a>. Reading a series is optional.</p>
+      </section>
+
+      <section aria-labelledby="progress" class="mt-10 border-t border-border pt-6">
+        <h2 id="progress" class="scroll-mt-4 text-xl font-semibold">Your progress</h2>
+        <p class="mt-2">Progress is saved in this browser. <a href="/guides/progress/" class="font-medium underline underline-offset-4">See it, export it or import it</a>.</p>
+      </section>
+    </article>
   </div>
 </BaseLayout>

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { buildFeed, liveUrls, toFeedItem } from '../scripts/lib/feed-builder.ts';
+import { buildFeed, liveUrls, selectGuidePosts, toFeedItem } from '../scripts/lib/feed-builder.ts';
 import type { PostFile } from '../scripts/lib/hub-files.ts';
 import {
   assertFeedItems,
@@ -79,10 +79,31 @@ describe('feed', () => {
     const xml = buildRssXml(many);
     expect(xml.startsWith('<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0"')).toBe(true);
     expect(xml).toContain(
-      '<atom:link href="https://oriz.in/blog/rss.xml" rel="self" type="application/rss+xml"/>',
+      '<atom:link href="https://oriz.in/guides/rss.xml" rel="self" type="application/rss+xml"/>',
     );
     expect(xml.match(/<item>/g)).toHaveLength(FEED_LIMIT);
     expect(xml).toContain('<link>https://oriz.in/blog/invest/p-0/</link>');
+  });
+
+  it('uses validated canonical paths in RSS while preserving old snapshot links', () => {
+    const canonical = {
+      ...item('invest', 'ordinary', '2026-12-11'),
+      category: 'gold-and-alternatives',
+      canonicalPath: '/guides/invest/p2p/ordinary/',
+    };
+    const legacy = item('tax', 'p2p-lending-interest-tax', '2026-12-11');
+    const xml = buildRssXml(assertFeedItems([canonical, legacy]));
+    expect(xml).toContain('<link>https://oriz.in/guides/invest/p2p/ordinary/</link>');
+    expect(xml).toContain('<guid isPermaLink="true">https://oriz.in/guides/invest/p2p/ordinary/</guid>');
+    expect(xml).toContain('<link>https://oriz.in/blog/tax/p2p-lending-interest-tax/</link>');
+    for (const canonicalPath of [
+      'https://example.org/ordinary/', '//example.org/ordinary/',
+      '/guides/invest/p2p/ordinary/?q=x', '/guides/invest/p2p/ordinary/#section',
+      '/guides/invest/p2p/other/', '/blog/invest/../ordinary/',
+    ]) {
+      expect(() => assertFeedItems([{ ...canonical, canonicalPath }])).toThrow(/canonical path/i);
+    }
+    expect(() => assertFeedItems([{ ...canonical, category: 'other' }])).toThrow(/canonical path/i);
   });
 
   it('rejects bad snapshot rows', () => {
@@ -123,6 +144,76 @@ describe('feed builder', () => {
       type: 'pillar',
     });
     expect(() => toFeedItem(post('tax', 'x', { hub: 'invest' }))).toThrow(/frontmatter hub/);
+  });
+
+  it('derives routes from hub and taxonomy, not slug text', () => {
+    const metadata = { category: 'gold-and-alternatives', subcategory: 'p2p-lending' };
+    expect(toFeedItem(post('invest', 'ordinary', metadata)).canonicalPath).toBe('/guides/invest/p2p/ordinary/');
+    expect(toFeedItem(post('invest', 'p2p-named', { ...metadata, subcategory: 'gold' })).canonicalPath)
+      .toBe('/blog/invest/p2p-named/');
+    expect(toFeedItem(post('tax', 'p2p-named', metadata)).canonicalPath).toBe('/blog/tax/p2p-named/');
+  });
+
+  it('filters against the canonical P2P sitemap URL', async () => {
+    const metadata = { category: 'gold-and-alternatives', subcategory: 'p2p-lending' };
+    const readPosts = (_root: string, hub: string) => hub === 'invest'
+      ? [post('invest', 'ordinary', metadata), post('invest', 'draft', metadata), post('invest', 'p2p-named')]
+      : [];
+    const fetchImpl = sitemapFetch({ invest: [
+      'https://oriz.in/guides/invest/p2p/ordinary/',
+      'https://oriz.in/blog/invest/draft/',
+      'https://oriz.in/blog/invest/p2p-named/',
+    ] });
+    const { items, report } = await buildFeed({ root: '.', fetchImpl, readPosts });
+    expect(items.map((p) => p.slug)).toEqual(['ordinary', 'p2p-named']);
+    expect(report.find((r) => r.hub === 'invest')?.notLive).toEqual(['draft']);
+  });
+
+  it('selects explicit and legacy guides, excluding drafts and blogs even offline', async () => {
+    const readPosts = (_root: string, hub: string) => hub === 'tax' ? [
+      post(hub, 'legacy'), post(hub, 'guide', { contentKind: 'guide' }),
+      post(hub, 'blog', { contentKind: 'blog' }), post(hub, 'draft', { draft: true }),
+      post(hub, 'draft-guide', { contentKind: 'guide', draft: true }),
+    ] : [];
+    const fetchImpl = sitemapFetch({ tax: [
+      'https://oriz.in/blog/tax/legacy/', 'https://oriz.in/blog/tax/guide/',
+      'https://oriz.in/blog/tax/blog/', 'https://oriz.in/blog/tax/draft/',
+      'https://oriz.in/blog/tax/draft-guide/',
+    ] });
+    for (const live of [true, false]) {
+      const options = { root: '.', live, fetchImpl, readPosts };
+      expect((await selectGuidePosts(options)).posts.map((p) => p.data?.slug)).toEqual(['legacy', 'guide']);
+      expect((await buildFeed(options)).items.map((p) => p.slug)).toEqual(['guide', 'legacy']);
+    }
+  });
+
+  it('rejects invalid classification and draft metadata rather than guessing', async () => {
+    for (const extra of [{ contentKind: 'article' }, { contentKind: null }, { draft: 'false' }]) {
+      const readPosts = (_root: string, hub: string) => hub === 'tax' ? [post(hub, 'bad', extra)] : [];
+      await expect(selectGuidePosts({ root: '.', live: false, readPosts })).rejects.toThrow(/invalid/);
+    }
+  });
+
+  it('selects canonical P2P URLs independently of the feed snapshot', async () => {
+    const metadata = { category: 'gold-and-alternatives', subcategory: 'p2p-lending', contentKind: 'guide' };
+    const readPosts = (_root: string, hub: string) => hub === 'invest'
+      ? [post(hub, 'live', metadata), post(hub, 'undeployed', metadata)] : [];
+    const fetchImpl = sitemapFetch({ invest: [
+      'https://oriz.in/guides/invest/p2p/live/', 'https://oriz.in/blog/invest/undeployed/',
+    ] });
+    const live = await selectGuidePosts({ root: '.', readPosts, fetchImpl });
+    expect(live.posts.map((p) => p.data?.slug)).toEqual(['live']);
+    expect(live.report.find((r) => r.hub === 'invest')?.notLive).toEqual(['undeployed']);
+    const offline = await selectGuidePosts({ root: '.', live: false, readPosts });
+    expect(offline.posts.map((p) => p.data?.slug)).toEqual(['live', 'undeployed']);
+  });
+
+  it('fails if any required content root cannot be read', async () => {
+    const readPosts = (_root: string, hub: string) => {
+      if (hub === 'tax') throw new Error('missing content root');
+      return [];
+    };
+    await expect(selectGuidePosts({ root: '.', live: false, readPosts })).rejects.toThrow(/missing content root/);
   });
 
   it('reads post URLs from the hub sitemap with a mocked fetch', async () => {

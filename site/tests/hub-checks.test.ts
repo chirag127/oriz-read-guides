@@ -3,6 +3,7 @@ import {
   checkDuplicateSlugs,
   checkFrontmatter,
   checkLink,
+  checkRelativeLinks,
   checkToolLinks,
   internalLinks,
   toolLinks,
@@ -48,7 +49,7 @@ const post = (rel: string, source = FM, hub = 'tax') => ({
 
 describe('frontmatter', () => {
   it('accepts a valid post in the right folder', () => {
-    expect(checkFrontmatter(post('income-tax/slabs/good-post.mdx'), taxonomy)).toEqual([]);
+    expect(checkFrontmatter(post('income-tax/slabs/good-post.md'), taxonomy)).toEqual([]);
   });
 
   it('reports a wrong folder, unknown taxonomy, bad fields and missing fields', () => {
@@ -62,7 +63,7 @@ describe('frontmatter', () => {
     expect(rules).toContain('missing "author"');
     expect(rules).toContain('type must be pillar or supporting, not "guide"');
     expect(rules).toContain('published must be YYYY-MM-DD, not "11-12-2026"');
-    expect(rules).toContain('file should be content/income-tax/nope/good-post.mdx');
+    expect(rules).toContain('file should be content/income-tax/nope/good-post.md');
     expect(rules).toContain('unknown subcategory "nope" in "income-tax"');
     expect(checkFrontmatter({ hub: 'tax', rel: 'x.mdx', data: null, body: '' }, null)[0]?.rule).toBe(
       'frontmatter',
@@ -88,6 +89,15 @@ describe('slugs and links', () => {
         '[a](/blog/tax/x/) <a href="/money/emi/"> [b](https://oriz.in/blog/) [c](https://x.com/)',
       ),
     ).toEqual(['/blog/tax/x/', '/money/emi/', '/blog/']);
+  });
+
+  it('checks relative Markdown targets against article paths', () => {
+    const source = { ...post('income-tax/slabs/good-post.md'), body: '[valid](../other/a.md#part) [bad](../other/missing.md)' };
+    expect(checkRelativeLinks(source, new Set(['income-tax/other/a.md']))).toEqual([
+      { hub: 'tax', file: 'income-tax/slabs/good-post.md', rule: 'link', message: '../other/missing.md: no Markdown article at income-tax/other/missing.md' },
+    ]);
+    const code = { ...source, body: '`[example](missing.md)`\n\n```md\n[example](missing.md)\n```' };
+    expect(checkRelativeLinks(code, new Set())).toEqual([]);
   });
 
   it('checks links against posts and taxonomies of every hub', () => {
@@ -181,12 +191,14 @@ describe('migration report', () => {
 
 describe('new hub template', () => {
   it('skips content and hub-only files and retargets names and paths', () => {
-    expect(isTemplateFile('content/a/b/c.mdx')).toBe(false);
+    expect(isTemplateFile('content/a/b/c.md')).toBe(false);
     expect(isTemplateFile('migration.json')).toBe(false);
     expect(isTemplateFile('lib/site.ts')).toBe(true);
     expect(
       retarget("name: 'oriz-blog-tech', basePath: '/blog/tech', hub: z.literal('tech')", 'tech', 'pets'),
     ).toBe("name: 'oriz-blog-pets', basePath: '/blog/pets', hub: z.literal('pets')");
+    expect(retarget('{"topic": "tech", "repo": "oriz-read-guides-tech"}', 'tech', 'pets'))
+      .toBe('{"topic": "pets", "repo": "oriz-read-guides-pets"}');
     expect(validateNewSlug('tax', ['tax'])).toMatch(/already/);
     expect(validateNewSlug('Bad', [])).toMatch(/not a lowercase/);
     expect(validateNewSlug('pets', ['tax'])).toBeNull();

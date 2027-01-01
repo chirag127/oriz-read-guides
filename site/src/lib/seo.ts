@@ -5,7 +5,7 @@ export const SITE_INFO = {
   name: 'Oriz',
   url: ORIGIN,
   tagline: 'Free tools, guides and open data for India. The tools run in your browser.',
-  repo: 'https://github.com/chirag127/oriz-guides',
+  repo: 'https://github.com/chirag127/oriz-read-guides',
   owner: 'Chirag Singhal',
 } as const;
 

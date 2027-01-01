@@ -1,15 +1,14 @@
-// Reads hub checkouts under hubs/oriz-blog-<slug>/: post files, frontmatter, migration lists and taxonomies.
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+// Reads canonical Markdown, migration lists and taxonomies from the split guide checkouts.
+import { existsSync, lstatSync, readdirSync, readFileSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parse } from 'yaml';
-import { hubRepo } from '../../src/lib/hubs.ts';
 
 export const FRONTMATTER = /^---\r?\n([\s\S]*?)\r?\n---/;
 
 export type Frontmatter = Record<string, unknown>;
 
-/** The YAML frontmatter of an MDX file, or null when the file has none. Dates stay `YYYY-MM-DD` strings. */
+/** The YAML frontmatter of a Markdown file, or null when it has none. Dates stay `YYYY-MM-DD` strings. */
 export function readFrontmatter(source: string): Frontmatter | null {
   const match = FRONTMATTER.exec(source);
   if (!match) return null;
@@ -31,8 +30,35 @@ export function text(value: unknown): string {
   return '';
 }
 
+const AREA_BY_HUB: Readonly<Record<string, string>> = {
+  tax: 'invest', business: 'careers', ai: 'tech', family: 'health',
+  food: 'home', style: 'home', leisure: 'travel',
+};
+const SPLIT_AREAS: Readonly<Record<string, true>> = {
+  invest: true, careers: true, tech: true, health: true, home: true, travel: true,
+};
+
+/** Repository root; several hubs share one area checkout. */
 export function hubDir(root: string, hub: string): string {
-  return join(root, '..', 'subs', hubRepo(hub));
+  return join(root, '..', 'subs', `oriz-read-guides-${AREA_BY_HUB[hub] ?? hub}`);
+}
+
+/** Site package root, distinct from its containing area repository. */
+export function hubSiteDir(root: string, hub: string): string {
+  const area = AREA_BY_HUB[hub] ?? hub;
+  return SPLIT_AREAS[area] ? join(hubDir(root, hub), 'site', hub) : join(hubDir(root, hub), 'site');
+}
+
+function requireSite(root: string, hub: string): string {
+  const repo = hubDir(root, hub);
+  const site = join(repo, 'site');
+  const packageDir = hubSiteDir(root, hub);
+  for (const dir of [repo, site, ...(packageDir === site ? [] : [packageDir])]) {
+    if (!existsSync(dir) || !lstatSync(dir).isDirectory()) {
+      throw new Error(`Missing hub checkout or site directory ${dir}. Run from the guides repository: git submodule update --init subs/${repo.split(sep).pop()}`);
+    }
+  }
+  return packageDir;
 }
 
 export function listFiles(dir: string, extension: string): string[] {
@@ -41,7 +67,7 @@ export function listFiles(dir: string, extension: string): string[] {
     .flatMap((entry) => {
       const full = join(dir, entry.name);
       if (entry.isDirectory()) return listFiles(full, extension);
-      return entry.name.endsWith(extension) ? [full] : [];
+      return entry.isFile() && entry.name.endsWith(extension) ? [full] : [];
     })
     .sort();
 }
@@ -54,20 +80,29 @@ export interface PostFile {
   readonly body: string;
 }
 
-/** Every MDX post of a hub. Throws when the hub has no content/ folder (a missing submodule checkout). */
-export function readHubPosts(root: string, hub: string): PostFile[] {
-  const content = join(hubDir(root, hub), 'content');
-  if (!existsSync(content)) {
-    throw new Error(`Missing ${content}. Run: git submodule update --init hubs/${hubRepo(hub)}`);
+function requireContent(root: string, hub: string): string {
+  const content = join(requireSite(root, hub), 'content');
+  if (!existsSync(content) || !lstatSync(content).isDirectory()) {
+    throw new Error(`Missing required content directory ${content}`);
   }
-  return listFiles(content, '.mdx').map((file) => {
+  return content;
+}
+
+/** Every canonical Markdown post. Missing content is an error, not an empty hub. */
+export function readHubPosts(root: string, hub: string): PostFile[] {
+  const content = requireContent(root, hub);
+  const seen = new Map<string, string>();
+  return listFiles(content, '.md').filter((file) => file.split(sep).pop() !== 'README.md').map((file) => {
     const source = readFileSync(file, 'utf8');
-    return {
-      hub,
-      rel: relative(content, file).split(sep).join('/'),
-      data: readFrontmatter(source),
-      body: readBody(source),
-    };
+    const rel = relative(content, file).split(sep).join('/');
+    const data = readFrontmatter(source);
+    const slug = text(data?.slug);
+    if (slug) {
+      const previous = seen.get(slug);
+      if (previous) throw new Error(`Duplicate guide ID ${hub}/${slug}: ${previous} and ${rel}`);
+      seen.set(slug, rel);
+    }
+    return { hub, rel, data, body: readBody(source) };
   });
 }
 
@@ -96,8 +131,14 @@ export function migrationItems(raw: unknown): MigrationItem[] {
 }
 
 export function readMigration(root: string, hub: string): MigrationItem[] {
-  const file = join(hubDir(root, hub), 'migration.json');
-  if (!existsSync(file)) return [];
+  requireContent(root, hub);
+  const file = join(hubSiteDir(root, hub), 'migration.json');
+  if (!existsSync(file)) {
+    // Livestock is a new area with no legacy migration list.
+    if (hub === 'livestock') return [];
+    throw new Error(`Missing required migration list ${file}`);
+  }
+  if (!lstatSync(file).isFile()) throw new Error(`Not a regular migration file: ${file}`);
   return migrationItems(JSON.parse(readFileSync(file, 'utf8')) as unknown);
 }
 
@@ -130,10 +171,14 @@ export function taxonomyFromModule(mod: Record<string, unknown>): Taxonomy | nul
   return null;
 }
 
-/** Imports hubs/<repo>/lib/taxonomy.ts. Every hub keeps it free of imports, so Node can load it directly. */
+/** Imports a site's taxonomy, which can live under src/lib or lib. */
 export async function loadTaxonomy(root: string, hub: string): Promise<Taxonomy | null> {
-  const file = join(hubDir(root, hub), 'lib', 'taxonomy.ts');
-  if (!existsSync(file)) return null;
+  requireContent(root, hub);
+  const site = hubSiteDir(root, hub);
+  const file = [join(site, 'src', 'lib', 'taxonomy.ts'), join(site, 'lib', 'taxonomy.ts')].find(existsSync);
+  if (!file) return null;
+  if (!lstatSync(file).isFile()) throw new Error(`Not a regular taxonomy file: ${file}`);
+  // The module belongs to the hub checkout selected at runtime.
   const mod = (await import(pathToFileURL(file).href)) as Record<string, unknown>;
   return taxonomyFromModule(mod);
 }
