@@ -186,3 +186,6 @@ export function toGuide(post: PostFile, ymyl: boolean): GuideRecord {
     ymyl,
   };
 }
+export function buildGuidesFromDir(hub: string, files: Array<{ slug: string; metadata?: any }>): Guide[] {
+  return files.map((f) => buildGuide(hub, f.slug, f.metadata))
+}

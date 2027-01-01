@@ -22,17 +22,26 @@ export interface GuideRecord {
   readonly lastChecked: string;
   readonly ymyl: boolean;
 }
-
-export const SIZE_TIERS = ['quick', 'standard', 'deep', 'course'] as const;
-export type SizeTier = (typeof SIZE_TIERS)[number];
-
-/** Label from reading time: quick under 800 words, standard to 3,000, deep above, course from 5,000 words. */
-export function sizeTier(minutes: number): SizeTier {
-  const words = minutes * 220;
-  if (words < 800) return 'quick';
-  if (words <= 3000) return 'standard';
-  if (words < 5000) return 'deep';
-  return 'course';
+export function sortGuides(guides: Guide[]): SortedGuides {
+  const seriesGuides: Guide[] = []
+  const unsequencedGuides: Guide[] = []
+  for (const g of guides) {
+    if (g.series && g.orderInSeries !== null) seriesGuides.push(g)
+    else unsequencedGuides.push(g)
+  }
+  seriesGuides.sort((a, b) => (a.orderInSeries ?? 0) - (b.orderInSeries ?? 0))
+  const previousMap = new Map<string, Guide>()
+  const nextMap = new Map<string, Guide>()
+  for (let i = 0; i < seriesGuides.length; i++) {
+    if (i > 0) previousMap.set(seriesGuides[i].slug, seriesGuides[i - 1])
+    if (i < seriesGuides.length - 1) nextMap.set(seriesGuides[i].slug, seriesGuides[i + 1])
+  }
+  const sortedUnsequenced = unsequencedGuides.sort((a, b) => a.title.localeCompare(b.title))
+  return {
+    guides: [...seriesGuides, ...sortedUnsequenced],
+    previous: previousMap,
+    next: nextMap
+  }
 }
 
 export function assertGuides(raw: unknown): GuideRecord[] {
@@ -94,4 +103,12 @@ export function quizFor(guide: GuideRecord, all: readonly GuideRecord[]): QuizQu
 
 export function areaCounts(all: readonly GuideRecord[]): Map<string, number> {
   return new Map(AREAS.map((a) => [a.slug, all.filter((g) => g.area === a.slug).length]));
+}
+export function getNextInSeries(guides: Guide[], currentSlug: string): Guide | null {
+  const current = guides.find((g) => g.slug === currentSlug)
+  if (!current || !current.series) return null
+  const seriesGuides = guides.filter((g) => g.series === current.series && g.orderInSeries !== null)
+  const index = seriesGuides.findIndex((g) => g.slug === currentSlug)
+  if (index === -1 || index >= seriesGuides.length - 1) return null
+  return seriesGuides[index + 1]
 }

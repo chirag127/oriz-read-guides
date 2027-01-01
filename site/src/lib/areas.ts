@@ -223,3 +223,7 @@ export function allHubsCovered(): boolean {
 export function levelOf(item: { readonly slug?: string; readonly type?: string; readonly level?: Level }): Level {
   return item.level ?? 'unknown';
 }
+export function resolveSeries(metadata: AreaMetadata | undefined): { series: string | null; orderInSeries: number | null } {
+  if (!metadata?.series) return { series: null, orderInSeries: null }
+  return { series: metadata.series, orderInSeries: metadata.orderInSeries ?? null }
+}
