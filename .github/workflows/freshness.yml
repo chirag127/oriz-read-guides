@@ -32,7 +32,7 @@ jobs:
         with:
           node-version: '24'
           cache: pnpm
-      - run: pnpm install --frozen-lockfile
+      - run: pnpm --dir site install --frozen-lockfile
       - name: Regenerate snapshots in offline mode and compare
         env:
           CI: 'true'

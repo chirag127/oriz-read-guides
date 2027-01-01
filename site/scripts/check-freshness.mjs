@@ -88,7 +88,7 @@ function snapshotDiff(beforePath, afterPath) {
 }
 
 function runBuilder(script) {
-  const result = spawnSync('pnpm', ['exec', 'tsx', script], {
+  const result = spawnSync(process.execPath, [script], {
     cwd: siteDir,
     env: {
       ...process.env,
