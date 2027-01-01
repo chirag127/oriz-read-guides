@@ -22,10 +22,12 @@ export function isTextFile(rel: string): boolean {
 /** Replaces the template hub slug in repo names, base paths and the frontmatter hub literal. */
 export function retarget(source: string, from: string, to: string): string {
   return source
+    .replaceAll(`oriz-read-guides-${from}`, `oriz-read-guides-${to}`)
     .replaceAll(`oriz-blog-${from}`, `oriz-blog-${to}`)
     .replaceAll(`/blog/${from}`, `/blog/${to}`)
     .replaceAll(`z.literal('${from}')`, `z.literal('${to}')`)
-    .replaceAll(`hub: '${from}'`, `hub: '${to}'`);
+    .replaceAll(`hub: '${from}'`, `hub: '${to}'`)
+    .replaceAll(`"topic": "${from}"`, `"topic": "${to}"`);
 }
 
 export function validateNewSlug(slug: string, existing: readonly string[]): string | null {

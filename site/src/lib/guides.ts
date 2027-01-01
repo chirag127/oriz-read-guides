@@ -1,6 +1,7 @@
 // Per-guide study data (summary, checklist, level) and learning paths. Pure functions; no Node APIs.
 // scripts/build-guides.ts writes data/guides.json from the hub posts, site/lib/guides-data.ts reads it.
 import { AREAS, areaBySlug, LEVELS, type Level } from './areas.ts';
+import { postHref } from './hubs.ts';
 import { buildQuiz, type PoolFact, type QuizQuestion } from './quiz.ts';
 
 export interface GuideRecord {
@@ -11,6 +12,7 @@ export interface GuideRecord {
   readonly area: string;
   readonly level: Level;
   readonly category: string;
+  readonly canonicalPath?: string;
   readonly type: 'pillar' | 'supporting';
   /** Key points of the guide, plain text. The quiz is built from the first five. */
   readonly summary: readonly string[];
@@ -40,6 +42,12 @@ export function assertGuides(raw: unknown): GuideRecord[] {
     const g = (value ?? {}) as Partial<GuideRecord>;
     const where = `guide ${i} (${g.id})`;
     if (!g.id || g.id !== `${g.hub}/${g.slug}`) throw new Error(`${where}: id must be hub/slug`);
+    if (g.canonicalPath !== undefined) {
+      postHref(g.hub!, g.slug!, g.canonicalPath);
+      if (g.canonicalPath.startsWith('/guides/') && g.category !== 'gold-and-alternatives') {
+        throw new Error(`${where}: bad canonical path`);
+      }
+    }
     if (seen.has(g.id)) throw new Error(`${where}: duplicate`);
     seen.add(g.id);
     if (!areaBySlug(g.area ?? '')) throw new Error(`${where}: unknown area`);
@@ -60,7 +68,7 @@ function byPath(a: GuideRecord, b: GuideRecord): number {
 
 export type LearningPath = Readonly<Record<Level, readonly GuideRecord[]>>;
 
-/** The guides of an area, grouped beginner to advanced. Pillar guides come first inside each level. */
+/** The guides of an area, grouped by level. Pillar guides come first inside each level. */
 export function learningPath(all: readonly GuideRecord[], area: string): LearningPath {
   const own = all.filter((g) => g.area === area);
   const out = {} as Record<Level, GuideRecord[]>;
@@ -82,16 +90,6 @@ export function quizFor(guide: GuideRecord, all: readonly GuideRecord[]): QuizQu
     .filter((g) => g.area === guide.area && g.id !== guide.id)
     .flatMap((g) => g.summary.map((fact) => ({ id: g.id, fact })));
   return buildQuiz(guide.id, guide.summary, pool);
-}
-
-/** Guides next to this one in its path: the previous and the next guide. */
-export function neighbours(
-  all: readonly GuideRecord[],
-  guide: GuideRecord,
-): { prev: GuideRecord | undefined; next: GuideRecord | undefined } {
-  const flat = flatPath(learningPath(all, guide.area));
-  const at = flat.findIndex((g) => g.id === guide.id);
-  return { prev: flat[at - 1], next: flat[at + 1] };
 }
 
 export function areaCounts(all: readonly GuideRecord[]): Map<string, number> {

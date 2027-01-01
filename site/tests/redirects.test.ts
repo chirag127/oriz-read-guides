@@ -15,6 +15,9 @@ describe('old URL parsing', () => {
     expect(parseOldUrl('https://oriz.in/a/b/')).toEqual({ kind: 'path', path: '/a/b' });
     expect(parseOldUrl('https://blog.oriz.in/x/')).toEqual({ kind: 'path', path: '/x' });
     expect(parseOldUrl('/bare/path/')).toEqual({ kind: 'path', path: '/bare/path' });
+    expect(parseOldUrl('/bare/path/?q=x#part')).toEqual({ kind: 'path', path: '/bare/path' });
+    expect(parseOldUrl('https://oriz.in/a/b/?q=x#part')).toEqual({ kind: 'path', path: '/a/b' });
+    expect(parseOldUrl('//example.org/a')).toEqual({ kind: 'invalid' });
     expect(parseOldUrl('https://chirag127.github.io/x/')).toEqual({
       kind: 'off-zone',
       host: 'chirag127.github.io',
@@ -53,6 +56,28 @@ describe('redirect list', () => {
     expect(counts).toEqual({ included: 4, noUrl: 1, offZone: 1, invalid: 0, notDone: 1 });
     expect(claims.get('/shared')).toHaveLength(2);
     expect(claims.get('/films')?.[0]?.target).toBe('https://oriz.in/blog/leisure/films/');
+  });
+
+  it('targets source-derived canonical paths by owning hub and preserves query strings', () => {
+    const paths = new Map([
+      ['invest/ordinary', '/guides/invest/p2p/ordinary/'],
+      ['tax/p2p-named', '/blog/tax/p2p-named/'],
+    ]);
+    const { claims } = collectClaims([
+      { hub: 'tax', items: [
+        { old_url_guess: '/old/ordinary/?q=x#part', new_slug: 'ordinary', status: 'migrated', owner_hub: 'invest' },
+        { old_url_guess: '/old/tax', new_slug: 'p2p-named', status: 'merged' },
+      ] },
+    ], paths);
+    expect(claims.get('/old/ordinary')?.[0]?.target).toBe('https://oriz.in/guides/invest/p2p/ordinary/');
+    expect(claims.get('/old/tax')?.[0]?.target).toBe('https://oriz.in/blog/tax/p2p-named/');
+    const { targets } = resolveClaims(claims, new Map());
+    const redirects = toItems(targets).filter((i) => i.redirect.source_url.startsWith('oriz.in/old/ordinary'));
+    expect(redirects).toHaveLength(2);
+    expect(redirects.every((i) => i.redirect.preserve_query_string && i.redirect.status_code === 301)).toBe(true);
+    expect(() => collectClaims([{ hub: 'invest', items: [
+      { old_url_guess: '/old/ordinary', new_slug: 'ordinary', status: 'migrated' },
+    ] }], new Map([['invest/ordinary', 'https://example.org/ordinary/']]))).toThrow(/canonical path/i);
   });
 
   it('keeps the live pick for a conflict and reports others as unresolved', () => {

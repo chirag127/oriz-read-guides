@@ -15,19 +15,20 @@ interface Props {
   feedTitle?: string;
   toc?: { id: string; label: string }[];
 }
-const { title = `Oriz Guides: ${HUBS.length} hubs`, description = BLOG_DESCRIPTION, jsonLd = [], feedHref = '/blog/rss.xml', feedTitle = `Oriz guides: all ${HUBS.length} hubs`, toc } = Astro.props;
+const { title = `Oriz Guides: ${HUBS.length} hubs`, description = BLOG_DESCRIPTION, jsonLd = [], feedHref = '/guides/rss.xml', feedTitle = `Oriz guides: all ${HUBS.length} hubs`, toc } = Astro.props;
 const sidebar = toc === undefined ? undefined : {
   label: 'Hub navigation',
   groups: [
     { label: 'On this page', items: toc.map(({ id, label }) => ({ label, href: `#${id}` })) },
-    { label: `${HUBS.length} blog hubs`, items: HUBS.map((hub) => ({ label: hub.name, href: hubHref(hub.slug) })) },
+    { label: `${HUBS.length} guide hubs`, items: HUBS.map((hub) => ({ label: hub.name, href: hubHref(hub.slug) })) },
   ],
 };
 const nav = [
-  { label: 'Guides', href: '/blog/' },
-  { label: 'All hubs', href: '/guides/' },
-  { label: 'Notes', href: '/notes/' },
-  { label: 'RSS', href: '/blog/rss.xml' },
+  { label: 'Read', href: '/read/' },
+  { label: 'Guides', href: '/guides/' },
+  { label: 'Blogs', href: '/blog/' },
+  { label: 'Guide RSS', href: '/guides/rss.xml' },
+  { label: 'Blog RSS', href: '/blog/rss.xml' },
   { label: 'All tools', href: '/tools/' },
 ];
 const more = [

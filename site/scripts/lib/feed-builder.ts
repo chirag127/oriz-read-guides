@@ -1,7 +1,7 @@
-// Builds the post snapshot (data/blog-feed.json) from the hub checkouts. A post counts only when the hub's live
-// sitemap lists it, so drafts and posts that were pushed but not deployed yet stay out of the counts and the feed.
+// Selects guides from canonical Markdown for both snapshots. Live mode additionally requires the canonical URL
+// in the hub sitemap; offline mode is for local builds and does not establish publication.
 import { assertFeedItems, type FeedItem } from '../../src/lib/feed.ts';
-import { absoluteUrl, HUBS, hubHref, postHref } from '../../src/lib/hubs.ts';
+import { absoluteUrl, canonicalPostPath, HUBS, hubHref, postHref } from '../../src/lib/hubs.ts';
 import { type PostFile, readHubPosts, text } from './hub-files.ts';
 
 export type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
@@ -15,9 +15,12 @@ export function toFeedItem(post: PostFile): FeedItem {
   if (hub !== post.hub) throw new Error(`${where}: frontmatter hub "${hub}" is not "${post.hub}"`);
   const published = text(data.published);
   const type = text(data.type) === 'pillar' ? 'pillar' : 'supporting';
+  const slug = text(data.slug);
+  const canonicalPath = postHref(hub, slug, canonicalPostPath(hub, slug, text(data.category), text(data.subcategory)));
   return {
     hub,
-    slug: text(data.slug),
+    slug,
+    canonicalPath,
     title: text(data.title),
     description: text(data.description) || text(data.tldr),
     category: text(data.category),
@@ -52,25 +55,55 @@ export interface BuildFeedOptions {
   readonly readPosts?: (root: string, hub: string) => PostFile[];
 }
 
+/** Missing contentKind is the legacy-guide convention, never a title or date inference. */
+function isEligibleGuide(post: PostFile): boolean {
+  const where = `${post.hub}/${post.rel}`;
+  const data = post.data;
+  if (!data) throw new Error(`${where}: missing frontmatter`);
+  if (data.contentKind !== undefined && data.contentKind !== 'guide' && data.contentKind !== 'blog') {
+    throw new Error(`${where}: invalid contentKind`);
+  }
+  if (data.draft !== undefined && typeof data.draft !== 'boolean') {
+    throw new Error(`${where}: invalid draft`);
+  }
+  return data.contentKind !== 'blog' && data.draft !== true;
+}
+
+/** Select independently of either stored snapshot, checking canonical URLs in live mode. */
+export async function selectGuidePosts(
+  options: BuildFeedOptions,
+): Promise<{ posts: PostFile[]; report: HubFeedReport[] }> {
+  const { root, live = true, fetchImpl = fetch, readPosts = readHubPosts } = options;
+  // Read all roots before network access or output, so missing checkouts cannot produce a partial snapshot.
+  const sources = HUBS.map(({ slug: hub }) => ({ hub, posts: readPosts(root, hub).filter(isEligibleGuide) }));
+  const selected: PostFile[] = [];
+  const report: HubFeedReport[] = [];
+  for (const { hub, posts } of sources) {
+    const urls = live ? await liveUrls(hub, fetchImpl) : null;
+    const notLive: string[] = [];
+    let kept = 0;
+    for (const post of posts) {
+      const data = post.data!;
+      const slug = text(data.slug);
+      if (text(data.hub) !== hub) throw new Error(`${hub}/${post.rel}: frontmatter hub mismatch`);
+      const path = postHref(hub, slug, canonicalPostPath(hub, slug, text(data.category), text(data.subcategory)));
+      if (urls && !urls.has(absoluteUrl(path))) {
+        notLive.push(slug);
+      } else {
+        selected.push(post);
+        kept++;
+      }
+    }
+    report.push({ hub, posts: posts.length, kept, notLive });
+  }
+  return { posts: selected, report };
+}
+
 export async function buildFeed(
   options: BuildFeedOptions,
 ): Promise<{ items: FeedItem[]; report: HubFeedReport[] }> {
-  const { root, live = true, fetchImpl = fetch, readPosts = readHubPosts } = options;
-  const items: FeedItem[] = [];
-  const report: HubFeedReport[] = [];
-  for (const { slug: hub } of HUBS) {
-    const posts = readPosts(root, hub).map(toFeedItem);
-    const urls = live ? await liveUrls(hub, fetchImpl) : null;
-    const kept = urls ? posts.filter((p) => urls.has(absoluteUrl(postHref(p.hub, p.slug)))) : posts;
-    const keptSet = new Set(kept);
-    items.push(...kept);
-    report.push({
-      hub,
-      posts: posts.length,
-      kept: kept.length,
-      notLive: posts.filter((p) => !keptSet.has(p)).map((p) => p.slug),
-    });
-  }
+  const { posts, report } = await selectGuidePosts(options);
+  const items = posts.map(toFeedItem);
   items.sort((a, b) => a.hub.localeCompare(b.hub) || a.slug.localeCompare(b.slug));
   return { items: assertFeedItems(items), report };
 }

@@ -1,9 +1,9 @@
-import { readFile } from "node:fs/promises";
-import { relative, sep } from "node:path";
-import matter from "gray-matter";
-import { remark } from "remark";
-import remarkGfm from "remark-gfm";
-import type { Root, Parent, Table, TableRow, TableCell, Text } from "mdast";
+// Builds the study data of one guide (summary, checklist, level, area) from its MDX post.
+import { areaOfHub, LEVELS, levelOf, type Level } from '../../src/lib/areas.ts';
+import type { GuideRecord } from '../../src/lib/guides.ts';
+import { canonicalPostPath, postHref } from '../../src/lib/hubs.ts';
+import type { PostFile } from './hub-files.ts';
+import { text } from './hub-files.ts';
 
 export interface Frontmatter {
   hub?: string;
@@ -64,130 +64,104 @@ function extractText(node: Parent): string {
   return parts.join("").trim();
 }
 
-function isCheckboxCell(text: string): boolean {
-  const t = text.toLowerCase().trim();
-  return t === "[ ]" || t === "[x]" || t === "[X]" || t === "done" || t === "true";
-}
+/** Checklist sections can contain lists or tables, including below nested headings. */
+function checklistItems(body: string): string[] {
+  const lines = body.split(/\r?\n/);
+  const items: string[] = [];
+  let level = 0;
+  let fence: { marker: string; length: number } | null = null;
+  let tableColumnCount = 0;
+  let continuingListItem = false;
 
-function extractDateFromCell(text: string): string | null {
-  const t = text.trim();
-  return DATE_RE.test(t) ? t : null;
-}
-
-function extractChecklistItems(tree: Root): ChecklistItem[] {
-  const items: ChecklistItem[] = [];
-  let counter = 0;
-
-  const visit = (node: Parent | null): void => {
-    if (!node) return;
-
-    if (node.type === "list") {
-      for (const child of node.children) {
-        if (child.type !== "listItem") continue;
-        const text = extractText(child);
-        if (!text) continue;
-        items.push({
-          id: `step-${++counter}`,
-          text,
-          checked: child.checked === true,
-          checkedAt: null,
-        });
-      }
-    } else if (node.type === "table") {
-      const rows = node.children.filter((r): r is TableRow => r.type === "tableRow");
-      if (rows.length < 2) return;
-
-      const looksLikeChecklist = rows.slice(1).some((row) => {
-        const first = row.children[0];
-        if (!first || first.type !== "tableCell") return false;
-        return isCheckboxCell(extractText(first));
-      });
-
-      if (!looksLikeChecklist) return;
-
-      for (let i = 1; i < rows.length; i++) {
-        const row = rows[i];
-        const cells = row.children.filter((c): c is TableCell => c.type === "tableCell");
-        if (cells.length === 0) continue;
-
-        const firstText = extractText(cells[0]).trim();
-        const checked = isCheckboxCell(firstText);
-
-        const textCells = cells
-          .slice(1)
-          .map((c) => extractText(c).trim())
-          .filter(Boolean);
-        let text = textCells.join(" | ");
-        if (!text) text = firstText;
-        if (!text) continue;
-
-        let checkedAt: string | null = null;
-        const lastCell = cells[cells.length - 1];
-        if (lastCell) {
-          checkedAt = extractDateFromCell(extractText(lastCell));
-        }
-
-        items.push({
-          id: `step-${++counter}`,
-          text,
-          checked,
-          checkedAt,
-        });
-      }
-    }
-
-    if ("children" in node && Array.isArray(node.children)) {
-      for (const child of node.children) visit(child);
-    }
+  const cells = (line: string): string[] => {
+    const trimmed = line.trim().replace(/^\|/, '').replace(/(?<!\\)\|$/, '');
+    return trimmed.split(/(?<!\\)\|/).map((cell) => cell.trim().replace(/\\\|/g, '|'));
   };
 
-  visit(tree);
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i] ?? '';
+    const marker = /^ {0,3}(`{3,}|~{3,})/.exec(line)?.[1];
+    if (marker) {
+      if (!fence) fence = { marker: marker[0] ?? '', length: marker.length };
+      else if (marker[0] === fence.marker && marker.length >= fence.length && /^ {0,3}(?:`+|~+)\s*$/.test(line)) fence = null;
+      tableColumnCount = 0;
+      continuingListItem = false;
+      continue;
+    }
+    if (fence) continue;
+    const heading = /^ {0,3}(#{1,6})\s+(.+?)\s*#*\s*$/.exec(line);
+    if (heading) {
+      const depth = heading[1]?.length ?? 0;
+      if (level && depth <= level) level = 0;
+      if (!level && /checklist/i.test(heading[2] ?? '')) level = depth;
+      tableColumnCount = 0;
+      continuingListItem = false;
+      continue;
+    }
+    if (!level) continue;
+
+    const nextLine = lines[i + 1] ?? '';
+    if (/(?<!\\)\|/.test(line) && /(?<!\\)\|/.test(nextLine) &&
+        cells(nextLine).every((cell) => /^:?-{3,}:?$/.test(cell))) {
+      const header = cells(line);
+      const separator = cells(lines[i + 1] ?? '');
+      tableColumnCount = header.length === separator.length && header.some((cell) =>
+        /^(?:step|task|action(?: needed)?|check(?:s)?|key checks|what to check|item|document)$/i.test(stripMarkdown(cell)),
+      ) ? header.length : 0;
+      continuingListItem = false;
+      i++;
+      continue;
+    }
+    if (tableColumnCount && /(?<!\\)\|/.test(line)) {
+      const row = cells(line);
+      if (row.length === tableColumnCount) {
+        const values = row.map(stripMarkdown).filter((cell) => cell && !/^\[[ xX]\]$/.test(cell));
+        if (values.length) items.push(values.join(' — '));
+      }
+      continuingListItem = false;
+      continue;
+    }
+    tableColumnCount = 0;
+    const item = /^(?:[-*+]|\d+[.)])\s+(?:\[[ xX]\]\s+)?(.+)$/.exec(line);
+    if (item) {
+      const value = stripMarkdown(item[1] ?? '');
+      if (value) items.push(value);
+      continuingListItem = Boolean(value);
+    } else if (continuingListItem && /^\s{2,}\S/.test(line) && !/^\s*(?:[-*+]|\d+[.)])\s/.test(line)) {
+      items[items.length - 1] = `${items[items.length - 1]} ${stripMarkdown(line)}`;
+    } else {
+      continuingListItem = false;
+    }
+  }
   return items;
 }
 
-function resolveCheckedDate(fm: Frontmatter): string | null {
-  const candidates = [fm.lastChecked, fm.checked, fm.verified];
-  for (const value of candidates) {
-    if (typeof value === "string" && value.length > 0) return value;
+export function toGuide(post: PostFile, ymyl: boolean): GuideRecord {
+  const where = `${post.hub}/${post.rel}`;
+  const data = post.data;
+  if (!data) throw new Error(`${where}: missing frontmatter`);
+  const slug = text(data.slug);
+  const type = text(data.type) === 'pillar' ? 'pillar' : 'supporting';
+  const level = data.level;
+  if (level !== undefined && (typeof level !== 'string' || !LEVELS.includes(level as Level))) {
+    throw new Error(`${where}: invalid level`);
   }
-  return null;
-}
-
-export function parseGuideContent(
-  content: string,
-  options: { hub: string; slug: string; url?: string }
-): GuideRecord {
-  const { data, content: body } = matter<Frontmatter>(content);
-  const tree = remark().use(remarkGfm).parse(body as string);
-  const checklist = extractChecklistItems(tree);
-
-  const hub = (data.hub || options.hub).toString();
-  const slug = (data.slug || options.slug).toString();
-  const url = options.url ?? `/guides/${hub}/${slug}`;
-  const title = (data.title || "").toString();
-  const description = data.description ?? null;
-  const published = data.published ?? null;
-  const updated = data.updated ?? null;
-
-  const lastChecked = resolveCheckedDate(data);
-  const isChecked = lastChecked !== null;
-
-  const readingProgress = typeof data.readingProgress === "number" ? data.readingProgress : 0;
-  const quizProgress = typeof data.quizProgress === "number" ? data.quizProgress : 0;
-
+  const words = post.body.split(/\s+/).filter(Boolean).length;
+  const checklist = checklistItems(post.body);
   return {
     hub,
     slug,
-    url,
-    title,
-    description,
-    published,
-    updated,
-    lastChecked,
-    isChecked,
+    canonicalPath: postHref(post.hub, slug, canonicalPostPath(post.hub, slug, text(data.category), text(data.subcategory))),
+    title: text(data.title),
+    area: areaOfHub(post.hub).slug,
+    level: levelOf({ level: level as Level | undefined }),
+    category: text(data.category),
+    type,
+    summary: keyPoints(post.body, text(data.tldr), text(data.description)),
     checklist,
-    readingProgress,
-    quizProgress,
+    minutes: Math.max(1, Math.round(words / 220)),
+    lastChecked: text(data.lastChecked),
+    ymyl,
   };
 }
 

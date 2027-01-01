@@ -61,7 +61,10 @@ export interface ClaimSet {
   readonly offZoneHosts: Map<string, number>;
 }
 
-export function collectClaims(hubs: readonly { hub: string; items: readonly MigrationItem[] }[]): ClaimSet {
+export function collectClaims(
+  hubs: readonly { hub: string; items: readonly MigrationItem[] }[],
+  canonicalPaths: ReadonlyMap<string, string> = new Map(),
+): ClaimSet {
   const claims = new Map<string, Claim[]>();
   const counts = { included: 0, noUrl: 0, offZone: 0, invalid: 0, notDone: 0 };
   const offZoneHosts = new Map<string, number>();
@@ -87,7 +90,8 @@ export function collectClaims(hubs: readonly { hub: string; items: readonly Migr
         continue;
       }
       counts.included += 1;
-      const target = absoluteUrl(postHref(targetHub(item, hub), slug));
+      const owner = targetHub(item, hub);
+      const target = absoluteUrl(postHref(owner, slug, canonicalPaths.get(`${owner}/${slug}`)));
       const list = claims.get(old.path) ?? [];
       if (!list.some((c) => c.target === target)) list.push({ hub, target });
       claims.set(old.path, list);

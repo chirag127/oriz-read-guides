@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   buildNotesRss,
+  buildNoteSeries,
   KIND_LABEL,
   NOTES_FEED_LIMIT,
   type NoteMeta,
@@ -19,8 +20,34 @@ const note = (slug: string, published: string, extra: Partial<NoteMeta> = {}): N
 });
 
 describe('notes', () => {
-  it('builds trailing-slash links under /notes/', () => {
-    expect(noteHref('a-b')).toBe('/notes/a-b/');
+  it('builds ordered blog series only from authored membership', () => {
+    const entries = [
+      { id: 'second', series: { id: 'reading', title: 'Reading', order: 2 } },
+      { id: 'standalone' },
+      { id: 'first', series: { id: 'reading', title: 'Reading', order: 1 } },
+      { id: 'other', series: { id: 'other', title: 'Other', order: 1 } },
+    ];
+    const series = buildNoteSeries(entries);
+    expect(series.find((s) => s.id === 'reading')?.articles).toEqual([
+      { kind: 'blog', id: 'first' }, { kind: 'blog', id: 'second' },
+    ]);
+    expect(series.find((s) => s.id === 'other')?.articles).toEqual([{ kind: 'blog', id: 'other' }]);
+    expect(series.flatMap((s) => s.articles).some((article) => article.id === 'standalone')).toBe(false);
+  });
+
+  it('rejects invalid order, conflicting titles, duplicate articles and draft members', () => {
+    const member = { id: 'one', series: { id: 's', title: 'Series', order: 1 } };
+    expect(() => buildNoteSeries([member, { id: 'two', series: { ...member.series, order: 1 } }])).toThrow('duplicate order');
+    expect(() => buildNoteSeries([member, { id: 'two', series: { ...member.series, title: 'Different', order: 2 } }])).toThrow('inconsistent title');
+    expect(() => buildNoteSeries([member, { ...member, series: { ...member.series, order: 2 } }])).toThrow('duplicate article');
+    expect(() => buildNoteSeries([{ ...member, draft: true }])).toThrow('draft article');
+    expect(() => buildNoteSeries([{ ...member, draft: true }, { id: member.id }])).toThrow('duplicate article');
+    expect(() => buildNoteSeries([{ ...member, series: { ...member.series, order: 0 } }])).toThrow('positive integer');
+    expect(() => buildNoteSeries([{ ...member, series: { ...member.series, order: 1.5 } }])).toThrow('positive integer');
+  });
+
+  it('builds trailing-slash links under /blog/', () => {
+    expect(noteHref('a-b')).toBe('/blog/a-b/');
   });
 
   it('sorts newest first and breaks date ties by title', () => {
@@ -37,13 +64,13 @@ describe('notes', () => {
   it('writes RSS 2.0 with absolute links, kind and tags, and escapes XML', () => {
     const xml = buildNotesRss([note('x', '2026-12-10', { title: 'A & B <c>', kind: 'essay', tags: ['t1'] })]);
     expect(xml).toContain('<rss version="2.0"');
-    expect(xml).toContain('<link>https://oriz.in/notes/x/</link>');
-    expect(xml).toContain('<guid isPermaLink="true">https://oriz.in/notes/x/</guid>');
+    expect(xml).toContain('<link>https://oriz.in/blog/x/</link>');
+    expect(xml).toContain('<guid isPermaLink="true">https://oriz.in/blog/x/</guid>');
     expect(xml).toContain('<title>A &amp; B &lt;c&gt;</title>');
     expect(xml).toContain(`<category>${KIND_LABEL.essay}</category>`);
     expect(xml).toContain('<category>t1</category>');
     expect(xml).toContain('<pubDate>Thu, 10 Dec 2026 00:00:00 GMT</pubDate>');
-    expect(xml).toContain('<atom:link href="https://oriz.in/notes/rss.xml"');
+    expect(xml).toContain('<atom:link href="https://oriz.in/blog/rss.xml"');
   });
 
   it('uses the updated date for lastBuildDate when it is newer', () => {
